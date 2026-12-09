@@ -9,5 +9,6 @@ export * from './Auth/LoginPage';
 export * from './Auth/RegisterPage';
 export * from './Auth/ForgotPasswordPage';
 export * from './Payment/VnPayReturnPage';
+export * from './Payment/VnPaySandboxPage';
 export * from './Policy/PolicyPage';
 

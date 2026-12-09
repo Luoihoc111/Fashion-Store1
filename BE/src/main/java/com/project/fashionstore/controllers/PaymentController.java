@@ -99,7 +99,25 @@ public class PaymentController {
                 params.get("vnp_TxnRef"), params.get("vnp_ResponseCode"));
 
         VnPayReturnResponse result = paymentService.handleVnPayReturn(params);
+        return buildFrontendRedirect(result);
+    }
 
+    /**
+     * Giả lập kết quả thanh toán VNPay Sandbox nội bộ khi chưa cấu hình merchant thật
+     */
+    @GetMapping("/public/vnpay/simulate")
+    public ResponseEntity<?> simulateVnPayPayment(
+            @RequestParam String txnRef,
+            @RequestParam(defaultValue = "00") String responseCode,
+            @RequestParam(defaultValue = "NCB") String bankCode
+    ) {
+        log.info("Simulating local VNPay sandbox result: txnRef={}, responseCode={}, bankCode={}",
+                txnRef, responseCode, bankCode);
+        VnPayReturnResponse result = paymentService.simulateVnPayReturn(txnRef, responseCode, bankCode);
+        return buildFrontendRedirect(result);
+    }
+
+    private ResponseEntity<?> buildFrontendRedirect(VnPayReturnResponse result) {
         String frontendReturnUrl = vnPayConfig.getFrontendReturnUrl();
         if (frontendReturnUrl != null && !frontendReturnUrl.isBlank()) {
             URI redirectUri = UriComponentsBuilder.fromUriString(frontendReturnUrl)

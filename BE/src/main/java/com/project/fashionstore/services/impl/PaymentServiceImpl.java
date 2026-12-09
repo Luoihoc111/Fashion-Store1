@@ -68,7 +68,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public VnPayReturnResponse handleVnPayReturn(Map<String, String> params) {
-        if (!VnPayUtil.verifySignature(params, vnPayConfig.getHashSecret())) {
+        if (!VnPayUtil.verifySignature(params, vnPayConfig.effectiveHashSecret())) {
             log.warn("VNPay return invalid signature for txnRef={}", params != null ? params.get("vnp_TxnRef") : null);
             throw new AppException(ErrorCode.PAYMENT_INVALID_SIGNATURE,
                     localizationUtils.getMessage("payment.vnpay.invalid_signature"));
@@ -112,7 +112,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional
     public VnPayIpnResponse handleVnPayIpn(Map<String, String> params) {
         try {
-            if (!VnPayUtil.verifySignature(params, vnPayConfig.getHashSecret())) {
+            if (!VnPayUtil.verifySignature(params, vnPayConfig.effectiveHashSecret())) {
                 log.warn("VNPay IPN invalid signature for txnRef={}", params != null ? params.get("vnp_TxnRef") : null);
                 return VnPayIpnResponse.of("97", "Invalid Signature");
             }
@@ -179,12 +179,45 @@ public class PaymentServiceImpl implements PaymentService {
         }
     }
 
+    @Override
+    @Transactional
+    public VnPayReturnResponse simulateVnPayReturn(String txnRef, String responseCode, String bankCode) {
+        PaymentTransaction transaction = paymentTransactionRepository.findByTransactionId(txnRef)
+                .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_TRANSACTION_NOT_FOUND,
+                        localizationUtils.getMessage("payment.transaction.not_found")));
+
+        String resolvedCode = (responseCode != null && !responseCode.isBlank()) ? responseCode.trim() : "00";
+        String resolvedBank = (bankCode != null && !bankCode.isBlank()) ? bankCode.trim() : "NCB";
+        String payDate = VnPayUtil.formatVietnamTime(VnPayUtil.nowInVietnam());
+        String txNo = "00".equals(resolvedCode)
+                ? String.valueOf(System.currentTimeMillis() % 100000000L)
+                : "0";
+
+        Map<String, String> params = new HashMap<>();
+        params.put("vnp_TmnCode", vnPayConfig.effectiveTmnCode());
+        params.put("vnp_Amount", String.valueOf(transaction.getAmount() * 100));
+        params.put("vnp_BankCode", resolvedBank);
+        params.put("vnp_BankTranNo", "VNP" + txNo);
+        params.put("vnp_CardType", "ATM");
+        params.put("vnp_OrderInfo", transaction.getDescription() != null
+                ? transaction.getDescription()
+                : "Thanh toan don hang #" + transaction.getOrder().getId());
+        params.put("vnp_PayDate", payDate);
+        params.put("vnp_ResponseCode", resolvedCode);
+        params.put("vnp_TxnRef", txnRef);
+        params.put("vnp_TransactionNo", txNo);
+        params.put("vnp_TransactionStatus", resolvedCode);
+
+        String hashData = VnPayUtil.buildHashData(params);
+        String secureHash = VnPayUtil.hmacSHA512(vnPayConfig.effectiveHashSecret(), hashData);
+        params.put("vnp_SecureHash", secureHash);
+
+        return handleVnPayReturn(params);
+    }
+
     private VnPayPaymentResponse createVnPayPayment(Order order, String bankCode, String locale) {
-        if (vnPayConfig.getTmnCode() == null || vnPayConfig.getTmnCode().isBlank()
-                || vnPayConfig.getHashSecret() == null || vnPayConfig.getHashSecret().isBlank()) {
-            throw new AppException(ErrorCode.PAYMENT_CREATE_FAILED,
-                    localizationUtils.getMessage("payment.vnpay.missing_config"));
-        }
+        String effectiveTmn = vnPayConfig.effectiveTmnCode();
+        String effectiveSecret = vnPayConfig.effectiveHashSecret();
 
         long amountVnd = Math.round(order.getTotalMoney());
         String txnRef = generateVnPayTxnRef(order.getId());
@@ -200,7 +233,7 @@ public class PaymentServiceImpl implements PaymentService {
         Map<String, String> vnpParams = new HashMap<>();
         vnpParams.put("vnp_Version", vnPayConfig.getVersion());
         vnpParams.put("vnp_Command", vnPayConfig.getCommand());
-        vnpParams.put("vnp_TmnCode", vnPayConfig.getTmnCode());
+        vnpParams.put("vnp_TmnCode", effectiveTmn);
         vnpParams.put("vnp_Amount", String.valueOf(amountVnd * 100));
         vnpParams.put("vnp_CurrCode", vnPayConfig.getCurrCode());
         vnpParams.put("vnp_TxnRef", txnRef);
@@ -216,8 +249,10 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         String hashData = VnPayUtil.buildHashData(vnpParams);
-        String secureHash = VnPayUtil.hmacSHA512(vnPayConfig.getHashSecret(), hashData);
-        String paymentUrl = VnPayUtil.buildPaymentUrl(vnPayConfig.getPayUrl(), vnpParams, vnPayConfig.getHashSecret());
+        String secureHash = VnPayUtil.hmacSHA512(effectiveSecret, hashData);
+        String paymentUrl = vnPayConfig.isRealConfigPresent()
+                ? VnPayUtil.buildPaymentUrl(vnPayConfig.getPayUrl(), vnpParams, effectiveSecret)
+                : buildLocalSandboxUrl(txnRef, order.getId(), amountVnd, orderInfo);
 
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime expiredAt = now.plusMinutes(expireMinutes);
@@ -254,6 +289,29 @@ public class PaymentServiceImpl implements PaymentService {
                 .status(TransactionStatus.PENDING)
                 .expiredAt(expiredAt)
                 .build();
+    }
+
+    private String buildLocalSandboxUrl(String txnRef, Long orderId, long amountVnd, String orderInfo) {
+        String frontendBase = "http://localhost:3000";
+        String configured = vnPayConfig.getFrontendReturnUrl();
+        if (configured != null && !configured.isBlank()) {
+            try {
+                java.net.URI parsed = java.net.URI.create(configured.trim());
+                if (parsed.getScheme() != null && parsed.getAuthority() != null) {
+                    frontendBase = parsed.getScheme() + "://" + parsed.getAuthority();
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return org.springframework.web.util.UriComponentsBuilder
+                .fromUriString(frontendBase + "/payment/vnpay-sandbox")
+                .queryParam("txnRef", txnRef)
+                .queryParam("orderId", orderId)
+                .queryParam("amount", amountVnd)
+                .queryParam("orderInfo", orderInfo)
+                .build()
+                .encode()
+                .toUriString();
     }
 
     private void applyVnPayCallbackResult(PaymentTransaction transaction, Map<String, String> params) {

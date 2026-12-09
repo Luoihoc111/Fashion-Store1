@@ -29,6 +29,11 @@ public interface PaymentService {
     VnPayReturnResponse handleVnPayReturn(Map<String, String> params);
 
     /**
+     * Giả lập callback VNPay Sandbox nội bộ khi chưa cấu hình merchant thật
+     */
+    VnPayReturnResponse simulateVnPayReturn(String txnRef, String responseCode, String bankCode);
+
+    /**
      * Xử lý IPN (Instant Payment Notification) từ hệ thống VNPay
      */
     VnPayIpnResponse handleVnPayIpn(Map<String, String> params);

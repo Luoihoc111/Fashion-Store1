@@ -20,6 +20,7 @@ import {
   RegisterPage,
   ForgotPasswordPage,
   VnPayReturnPage,
+  VnPaySandboxPage,
   PolicyPage,
   DashboardPage,
   ProductsPage,
@@ -50,6 +51,7 @@ export const App: React.FC = () => {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/payment/vnpay-return" element={<VnPayReturnPage />} />
+            <Route path="/payment/vnpay-sandbox" element={<VnPaySandboxPage />} />
             <Route path="/policy" element={<PolicyPage />} />
           </Route>
 

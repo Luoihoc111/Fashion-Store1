@@ -1,0 +1,852 @@
+{
+  "info": {
+    "name": "FashionStore API Collection",
+    "_postman_id": "fashionstore-api-collection",
+    "description": "Tổng hợp toàn bộ API của FashionStore - Ứng dụng bán hàng trực tuyến",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8090/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication & Users",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Nguyen Van A\",\n  \"phoneNumber\": \"0123456789\",\n  \"address\": \"123 Nguyen Trai, Ha Noi\",\n  \"password\": \"password123\",\n  \"retypePassword\": \"password123\",\n  \"dateOfBirth\": \"1990-01-01\",\n  \"facebookAccountId\": 0,\n  \"googleAccountId\": 0,\n  \"roleId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "register"]
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"0123456789\",\n  \"password\": \"password123\",\n  \"roleId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.token) {",
+                  "    pm.collectionVariables.set('token', jsonData.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get User Details (Self)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/detail-self",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "detail-self"]
+            }
+          }
+        },
+        {
+          "name": "Update User Details",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Nguyen Van A Updated\",\n  \"address\": \"456 Le Loi, Ha Noi\",\n  \"dateOfBirth\": \"1990-01-01\",\n  \"password\": \"newpassword123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/details/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "details", "1"]
+            }
+          }
+        },
+        {
+          "name": "Get All Users",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/get-all-user",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "get-all-user"]
+            }
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/checkPass?pass=oldpassword123&phone=0123456789",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "checkPass"],
+              "query": [
+                {"key": "pass", "value": "oldpassword123"},
+                {"key": "phone", "value": "0123456789"}
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Categories",
+      "item": [
+        {
+          "name": "Create Category",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Điện thoại\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": ["{{baseUrl}}"],
+              "path": ["categories"]
+            }
+          }
+        },
+        {
+          "name": "Get All Categories",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/categories?page=0&limit=10&sortBy=name",
+              "host": ["{{baseUrl}}"],
+              "path": ["categories"],
+              "query": [
+                {"key": "page", "value": "0"},
+                {"key": "limit", "value": "10"},
+                {"key": "sortBy", "value": "name"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Category By ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/categories/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["categories", "1"]
+            }
+          }
+        },
+        {
+          "name": "Search Categories",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/categories/search?keyword=điện&page=0&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["categories", "search"],
+              "query": [
+                {"key": "keyword", "value": "điện"},
+                {"key": "page", "value": "0"},
+                {"key": "limit", "value": "10"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Category",
+          "request": {
+            "method": "PUT",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Điện thoại thông minh\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/categories/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["categories", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Category",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/categories/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["categories", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Products",
+      "item": [
+        {
+          "name": "Get All Products",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/products?page=0&limit=10&keyword=&categoryId=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["products"],
+              "query": [
+                {"key": "page", "value": "0"},
+                {"key": "limit", "value": "10"},
+                {"key": "keyword", "value": ""},
+                {"key": "categoryId", "value": "0"},
+                {"key": "size", "value": ""},
+                {"key": "type", "value": ""},
+                {"key": "brand", "value": ""},
+                {"key": "minPrice", "value": ""},
+                {"key": "maxPrice", "value": ""}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Product By ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/products/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["products", "1"]
+            }
+          }
+        },
+        {
+          "name": "Get Products By IDs",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/products/by-ids?ids=1,2,3",
+              "host": ["{{baseUrl}}"],
+              "path": ["products", "by-ids"],
+              "query": [
+                {"key": "ids", "value": "1,2,3"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"iPhone 15 Pro Max\",\n  \"price\": 29990000,\n  \"thumbnail\": \"\",\n  \"description\": \"Điện thoại cao cấp\",\n  \"categoryId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": ["{{baseUrl}}"],
+              "path": ["products"]
+            }
+          }
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"iPhone 15 Pro Max Updated\",\n  \"price\": 28990000,\n  \"thumbnail\": \"\",\n  \"description\": \"Điện thoại cao cấp - Giảm giá\",\n  \"categoryId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/products/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["products", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["products", "1"]
+            }
+          }
+        },
+        {
+          "name": "Upload Product Images",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/products/uploads/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["products", "uploads", "1"]
+            }
+          }
+        },
+        {
+          "name": "Set Product Thumbnail",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/products/uploadsthumbnail/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["products", "uploadsthumbnail", "1"]
+            }
+          }
+        },
+        {
+          "name": "View Product Image",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/products/images/image-name.jpg",
+              "host": ["{{baseUrl}}"],
+              "path": ["products", "images", "image-name.jpg"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Orders",
+      "item": [
+        {
+          "name": "Create Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 1,\n  \"fullName\": \"Nguyen Van A\",\n  \"email\": \"nguyenvana@example.com\",\n  \"phoneNumber\": \"0123456789\",\n  \"address\": \"123 Nguyen Trai, Ha Noi\",\n  \"note\": \"Giao hàng giờ hành chính\",\n  \"totalMoney\": 29990000,\n  \"shippingMethod\": \"express\",\n  \"shippingAddress\": \"123 Nguyen Trai, Ha Noi\",\n  \"paymentMethod\": \"cod\",\n  \"cartItems\": [\n    {\n      \"productId\": 1,\n      \"quantity\": 1\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"]
+            }
+          }
+        },
+        {
+          "name": "Get Order By ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "1"]
+            }
+          }
+        },
+        {
+          "name": "Get Orders By User ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/user/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "user", "1"]
+            }
+          }
+        },
+        {
+          "name": "Get All Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/get-orders-by-keyword?keyword=&page=0&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "get-orders-by-keyword"],
+              "query": [
+                {"key": "keyword", "value": ""},
+                {"key": "page", "value": "0"},
+                {"key": "limit", "value": "10"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Order",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 1,\n  \"fullName\": \"Nguyen Van A\",\n  \"email\": \"nguyenvana@example.com\",\n  \"phoneNumber\": \"0123456789\",\n  \"address\": \"456 Le Loi, Ha Noi\",\n  \"note\": \"Đã cập nhật địa chỉ\",\n  \"totalMoney\": 29990000,\n  \"shippingMethod\": \"express\",\n  \"shippingAddress\": \"456 Le Loi, Ha Noi\",\n  \"paymentMethod\": \"cod\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Order",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "1"]
+            }
+          }
+        },
+        {
+          "name": "Get Shipping Fee",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Token", "value": "YOUR_GHTK_TOKEN"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/shippingFee?address=123 Nguyen Trai&province=Hà Nội&district=Thanh Xuân&pick_province=Hà Nội&pick_district=Đống Đa&weight=1000&deliver_option=none&value=1000000",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "shippingFee"],
+              "query": [
+                {"key": "address", "value": "123 Nguyen Trai"},
+                {"key": "province", "value": "Hà Nội"},
+                {"key": "district", "value": "Thanh Xuân"},
+                {"key": "pick_province", "value": "Hà Nội"},
+                {"key": "pick_district", "value": "Đống Đa"},
+                {"key": "weight", "value": "1000"},
+                {"key": "deliver_option", "value": "none"},
+                {"key": "value", "value": "1000000"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Shipping Order",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders/shipping?apiToken=YOUR_GHTK_TOKEN",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "shipping"],
+              "query": [
+                {"key": "apiToken", "value": "YOUR_GHTK_TOKEN"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Payment Methods",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/orders/paymentMethods",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "paymentMethods"]
+            }
+          }
+        },
+        {
+          "name": "Get Product Revenue Stats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/revenue/products?page=0&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "revenue", "products"],
+              "query": [
+                {"key": "page", "value": "0"},
+                {"key": "limit", "value": "10"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Export Product Revenue Excel",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/revenue/products/export",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "revenue", "products", "export"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Order Details",
+      "item": [
+        {
+          "name": "Create Order Detail",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": 1,\n  \"productId\": 1,\n  \"price\": 29990000,\n  \"numberOfProducts\": 1,\n  \"totalMoney\": 29990000,\n  \"color\": \"Titan Tự Nhiên\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/order_details",
+              "host": ["{{baseUrl}}"],
+              "path": ["order_details"]
+            }
+          }
+        },
+        {
+          "name": "Get Order Detail By ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_details/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["order_details", "1"]
+            }
+          }
+        },
+        {
+          "name": "Get Order Details By Order ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_details/order/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["order_details", "order", "1"]
+            }
+          }
+        },
+        {
+          "name": "Update Order Detail",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": 1,\n  \"productId\": 1,\n  \"price\": 29990000,\n  \"numberOfProducts\": 2,\n  \"totalMoney\": 59980000,\n  \"color\": \"Titan Tự Nhiên\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/order_details/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["order_details", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Order Detail",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_details/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["order_details", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Comments",
+      "item": [
+        {
+          "name": "Get Comments By Product",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/comments?product_id=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["comments"],
+              "query": [
+                {"key": "product_id", "value": "1"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Comments By User And Product",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/comments?user_id=1&product_id=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["comments"],
+              "query": [
+                {"key": "user_id", "value": "1"},
+                {"key": "product_id", "value": "1"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": 1,\n  \"userId\": 1,\n  \"content\": \"Sản phẩm rất tốt, đáng mua!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/comments",
+              "host": ["{{baseUrl}}"],
+              "path": ["comments"]
+            }
+          }
+        },
+        {
+          "name": "Update Comment",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": 1,\n  \"userId\": 1,\n  \"content\": \"Sản phẩm rất tốt, đáng mua! (Đã cập nhật)\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/comments/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["comments", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Coupons",
+      "item": [
+        {
+          "name": "Get All Coupons",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/coupons/getallcoupon",
+              "host": ["{{baseUrl}}"],
+              "path": ["coupons", "getallcoupon"]
+            }
+          }
+        },
+        {
+          "name": "Calculate Coupon Value",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/coupons/calculate?couponCode=SUMMER2024&totalAmount=1000000",
+              "host": ["{{baseUrl}}"],
+              "path": ["coupons", "calculate"],
+              "query": [
+                {"key": "couponCode", "value": "SUMMER2024"},
+                {"key": "totalAmount", "value": "1000000"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Coupon",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coupons/createcoupon?couponCode=SUMMER2024",
+              "host": ["{{baseUrl}}"],
+              "path": ["coupons", "createcoupon"],
+              "query": [
+                {"key": "couponCode", "value": "SUMMER2024"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Coupon Condition",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"coupon_id\": 1,\n  \"attribute\": \"minimum_amount\",\n  \"operator\": \">=\",\n  \"value\": \"500000\",\n  \"discount_amount\": 50000,\n  \"condition_type\": \"PRICE\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/coupons/createcouponcondition",
+              "host": ["{{baseUrl}}"],
+              "path": ["coupons", "createcouponcondition"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Roles",
+      "item": [
+        {
+          "name": "Get All Roles",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["roles"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Analysis",
+      "item": [
+        {
+          "name": "Get Retention Data",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/analysis/retention",
+              "host": ["{{baseUrl}}"],
+              "path": ["analysis", "retention"]
+            }
+          }
+        },
+        {
+          "name": "Get RFM Analysis",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/analysis/rfm",
+              "host": ["{{baseUrl}}"],
+              "path": ["analysis", "rfm"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

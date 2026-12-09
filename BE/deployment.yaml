@@ -1,0 +1,76 @@
+#scp -pr . root@103.124.93.29:/root/
+
+version: '3.7'
+services:
+
+  mysql8-container:
+    container_name: mysql8-container
+    image: mysql:latest
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: KHANH2005t
+      # MYSQL_URL: jdbc:mysql://localhost:3307/FashionStore?allowPublicKeyRetrieval=true
+      MYSQL_DATABASE: FashionStore
+    ports:
+      - 3307:3306
+    volumes:
+      - ./sql/fashionstore.sql:/docker-entrypoint-initdb.d/init-script.sql
+
+    networks:
+      - fashionstore-network
+
+  redis-container:
+    image: docker.io/redis:latest
+    container_name: redis-container
+    restart: always
+    ports:
+      - "6379:6379" # Port mapping for Redis, you can change the host port as needed
+    volumes:
+      - ./redis-data:/data # Mount a volume for Redis data persistence
+    networks:
+      - fashionstore-network
+
+  fashionstore-spring-container:
+    container_name: fashionstore-spring-container
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - 8091:8090
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql8-container:3306/FashionStore?serverTimezone=UTC&allowPublicKeyRetrieval=true
+      MYSQL_ROOT_PASSWORD: KHANH2005t
+      REDIS_HOST: redis-container
+      REDIS_PORT: 6379
+
+    depends_on:
+      - mysql8-container
+    networks:
+      - fashionstore-network
+
+
+# docker-compose -f ./deployment.yaml build
+
+#docker-compose -f ./deployment.yaml down
+
+#docker-compose -f ./deployment.yaml rm -s -f mysql8-container
+#docker-compose -f ./deployment.yaml up -d mysql8-container
+
+#docker-compose -f ./deployment.yaml rm -s -f phpmyadmin8-container
+#docker-compose -f ./deployment.yaml up -d phpmyadmin8-container
+
+
+#docker-compose -f ./deployment.yaml rm -s -f fashionstore-spring-container
+#docker-compose -f ./deployment.yaml up -d fashionstore-spring-container
+#docker logs fashionstore-spring-container
+
+#docker-compose -f ./deployment.yaml rm -s -f redis-container
+#docker-compose -f ./deployment.yaml up -d redis-container
+
+networks:
+  fashionstore-network:
+    name: fashionstore-network
+    driver: bridge
+
+
+

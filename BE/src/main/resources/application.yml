@@ -1,0 +1,116 @@
+server:
+  port: 8090
+
+spring:
+  profiles:
+    active: default
+
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/web?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: root
+    password: dat180105
+
+
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        format_sql: true
+
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 100MB
+
+  messages:
+    basename: i18n/messages
+    encoding: UTF-8
+    default-locale: vi
+
+api:
+  prefix: /api/v1
+
+jwt:
+  expiration: 2592000
+  expiration-refresh-token: 5184000
+  secretKey: TaqlmGv1iEDMRiFp/pHuID1+T84IABfuA0xXh4GhiUI
+
+management:
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+  health:
+    db:
+      enabled: true
+
+logging:
+  level:
+    org.springframework.security: DEBUG
+    com.project.fashionstore: DEBUG
+    com.project.fashionstore.filters.JwtTokenFilter: DEBUG
+    com.project.fashionstore.services.impl.FileServiceImpl: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+file:
+  storage:
+    type: cloudinary
+
+cloudinary:
+  cloud-name: ds4i0i6aq
+  api-key: 861778191479172
+  api-secret: XI8lWDWbNhCgy8QLpDpcOfwOx-s
+  folder: fashionstore/products
+
+vnpay:
+  tmn-code: ${VNPAY_TMN_CODE:}
+  hash-secret: ${VNPAY_HASH_SECRET:}
+  pay-url: ${VNPAY_PAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+  return-url: ${VNPAY_RETURN_URL:http://localhost:8090/api/v1/payment/public/vnpay/return}
+  frontend-return-url: ${VNPAY_FRONTEND_RETURN_URL:http://localhost:3000/payment/vnpay-return}
+  version: 2.1.0
+  command: pay
+  order-type: other
+  curr-code: VND
+  expire-minutes: 15
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+logging:
+  level:
+    com.project.fashionstore: DEBUG
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+logging:
+  level:
+    com.project.fashionstore: INFO

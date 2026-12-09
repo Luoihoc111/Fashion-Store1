@@ -1,0 +1,204 @@
+package com.project.fashionstore.controllers;
+
+import com.project.fashionstore.responses.ResponseObject;
+import com.project.fashionstore.utils.JwtTokenUtils;
+import com.project.fashionstore.entity.User;
+import com.project.fashionstore.responses.LoginResponse;
+import com.project.fashionstore.base.PageResponse;
+import com.project.fashionstore.responses.RegisterResponse;
+import com.project.fashionstore.responses.UserResponse;
+import com.project.fashionstore.services.UserService;
+import com.project.fashionstore.utils.LocalizationUtils;
+import com.project.fashionstore.services.impl.TokenServiceImpl;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.annotation.*;
+import com.project.fashionstore.dtos.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("${api.prefix}/users")
+@RequiredArgsConstructor
+public class UserController {
+    private final UserService userService;
+    private final LocalizationUtils localizationUtils;
+    private final JwtTokenUtils jwtTokenUtils;
+    private final UserDetailsService userDetailsService;
+    private final TokenServiceImpl tokenService;
+
+    @PostMapping("/register")
+    @Transactional
+    public ResponseEntity<RegisterResponse> createUser(
+            @Valid @RequestBody UserDTO userDTO,
+            BindingResult result
+    ) {
+        RegisterResponse response = new RegisterResponse();
+        if (result.hasErrors()) {
+            List<String> errors = result.getFieldErrors()
+                    .stream()
+                    .map(FieldError::getDefaultMessage)
+                    .toList();
+            response.setMessage(errors.toString());
+            return ResponseEntity.badRequest().body(response);
+
+        }
+
+        if (!userDTO.getPassword().equals(userDTO.getRetypePassword())) {
+            response.setMessage(localizationUtils.getMessage("user.register.password_not_match"));
+            return ResponseEntity.badRequest().body(response);
+
+        }
+
+        User user = userService.createUser(userDTO);
+        response.setUser(UserResponse.fromUser(user));
+        response.setMessage(localizationUtils.getMessage("user.register.success"));
+        return ResponseEntity.ok(response);
+
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(
+            @Valid @RequestBody UserLoginDTO userLoginDTO,
+            HttpServletRequest request
+    ) {
+        String token = userService.login(
+                userLoginDTO.getPhoneNumber(),
+                userLoginDTO.getPassword()
+        );
+
+        String phone = jwtTokenUtils.extractPhoneNumber(token);
+        User user = (User) userDetailsService.loadUserByUsername(phone);
+
+        String userAgent = request.getHeader("User-Agent");
+        boolean isMobile = userAgent != null && userAgent.toLowerCase().contains("mobile");
+        tokenService.addToken(user, token, isMobile);
+
+        return ResponseEntity.ok(LoginResponse.builder()
+                .message(localizationUtils.getMessage("user.login.success"))
+                .token(token)
+                .nameuser(user.getFullName())
+                .userid(user.getId())
+                .phonenumber(phone)
+                .address(user.getAddress())
+                .dateOfBirth(user.getDateOfBirth())
+                .build());
+    }
+
+    @PostMapping("/user/verify-password")
+    public ResponseEntity<LoginResponse> verifyPassword(
+            @RequestHeader("Authorization") String authorizationHeader,
+            @RequestParam(name = "password") String password,
+            @RequestParam(name = "phoneNumber") String phoneNumber
+    ) {
+        try {
+            boolean isValid = userService.verifyPassword(phoneNumber, password);
+
+            if (isValid) {
+                return ResponseEntity.ok(
+                        LoginResponse.builder()
+                                .message(localizationUtils.getMessage("user.verify_password.success"))
+                                .build()
+                );
+            } else {
+                return ResponseEntity.badRequest()
+                        .body(LoginResponse.builder()
+                                .message(localizationUtils.getMessage("user.verify_password.failed"))
+                                .build()
+                        );
+            }
+        } catch (Exception e) {
+            return ResponseEntity.badRequest()
+                    .body(LoginResponse.builder()
+                            .message(localizationUtils.getMessage(
+                                    "user.register.password_not_match",
+                                            e.getMessage()
+                            ))
+                            .build()
+                    );
+
+
+        }
+    }
+
+    @GetMapping("/user/detail-self")
+    public ResponseEntity<UserResponse> getUserDetailsSelf(
+            @RequestHeader("Authorization") String authorizationHeader
+    ) {
+        try {
+            String extractedToken = authorizationHeader.substring(7);
+            User user = userService.getUserDetailsFromToken(extractedToken);
+
+            return ResponseEntity.ok(UserResponse.fromUser(user));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+    }
+
+    @PreAuthorize("hasAuthority('USER_MANAGE')")
+    @GetMapping("/admin/get-all-user")
+    public ResponseEntity<PageResponse<UserResponse>> getAllUser(
+            @RequestParam(required = false, defaultValue = "") String keyword,
+            @RequestParam(required = false) Boolean active,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int limit
+    ) {
+        Pageable pageable = PageRequest.of(
+                page,
+                limit,
+                Sort.by("fullName").ascending()
+        );
+
+        Page<User> userPage = userService.getUsers(keyword, active, pageable);
+        Page<UserResponse> responsePage = userPage.map(UserResponse::fromUser);
+
+        return ResponseEntity.ok(PageResponse.of(responsePage));
+    }
+
+    @PatchMapping("/user/details/{userId}")
+    public ResponseEntity<UserResponse> updateUserDetails(
+            @PathVariable Long userId,
+            @RequestBody UpdateUserDTO updatedUserDTO,
+            @RequestHeader("Authorization") String authorizationHeader
+    ) {
+        try {
+            String extractedToken = authorizationHeader.substring(7);
+            User user = userService.getUserDetailsFromToken(extractedToken);
+
+            if (!user.getId().equals(userId)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
+
+            User updatedUser = userService.updateUser(userId, updatedUserDTO);
+            return ResponseEntity.ok(UserResponse.fromUser(updatedUser));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    @PreAuthorize("hasAuthority('USER_MANAGE')")
+    @PutMapping("/admin/block/{userId}/{active}")
+    public ResponseEntity<UserResponse> blockUser(
+            @PathVariable Long userId,
+            @PathVariable int active
+    ) {
+        try {
+            User user = userService.blockOrEnable(userId, active > 0);
+            return ResponseEntity.ok(UserResponse.fromUser(user));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+}

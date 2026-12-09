@@ -1,16 +1,5 @@
-# Compiled class file
+# Compiled / Build artifacts
 *.class
-
-# Log file
-*.log
-
-# BlueJ files
-*.ctxt
-
-# Mobile Tools for Java (J2ME)
-.mtj.tmp/
-
-# Package Files #
 *.jar
 *.war
 *.nar
@@ -18,7 +7,25 @@
 *.zip
 *.tar.gz
 *.rar
+target/
+dist/
+build/
 
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
+# Dependencies
+node_modules/
+
+# Logs & temp
+*.log
+logs/
+log444/
+.jqwik-database
 hs_err_pid*
 replay_pid*
+*.tsbuildinfo
+
+# IDE & OS
+.vscode/
+.idea/
+*.iml
+.DS_Store
+~$*

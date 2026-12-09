@@ -8,11 +8,7 @@
 *.tar.gz
 *.rar
 target/
-dist/
 build/
-
-# Dependencies
-node_modules/
 
 # Logs & temp
 *.log
@@ -21,7 +17,6 @@ log444/
 .jqwik-database
 hs_err_pid*
 replay_pid*
-*.tsbuildinfo
 
 # IDE & OS
 .vscode/

@@ -1,0 +1,47 @@
+name: CI - Java (Maven)
+
+on:
+  push:
+    branches: [main, dat, hung]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: be-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build & Test (Java 17)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ma nguon
+        uses: actions/checkout@v4
+
+      - name: Cai dat JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+          cache: "maven"
+
+      - name: Cap quyen Maven Wrapper
+        run: |
+          sed -i 's/\r$//' mvnw
+          chmod +x mvnw
+
+      - name: Chay kiem thu (Unit Tests)
+        run: ./mvnw -B test
+
+      - name: Luu bao cao test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-surefire-reports
+          path: target/surefire-reports
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Build goi JAR
+        run: ./mvnw -B package -DskipTests

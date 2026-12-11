@@ -4,9 +4,11 @@ import com.project.fashionstore.dtos.CommentDTO;
 import com.project.fashionstore.entity.Comment;
 import com.project.fashionstore.entity.Product;
 import com.project.fashionstore.entity.User;
-import com.project.fashionstore.exceptions.AppException;
 import com.project.fashionstore.enums.ErrorCode;
+import com.project.fashionstore.enums.OrderStatus;
+import com.project.fashionstore.exceptions.AppException;
 import com.project.fashionstore.repositories.CommentRepository;
+import com.project.fashionstore.repositories.OrderRepository;
 import com.project.fashionstore.repositories.ProductRepository;
 import com.project.fashionstore.repositories.UserRepository;
 import com.project.fashionstore.responses.CommentResponse;
@@ -26,14 +28,20 @@ import java.util.stream.Collectors;
 @Service
 public class CommentServiceImpl implements CommentService {
 
+    private static final List<OrderStatus> REVIEWABLE_STATUSES = List.of(
+            OrderStatus.DELIVERED,
+            OrderStatus.COMPLETED
+    );
+
     private final CommentRepository commentRepository;
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
+    private final OrderRepository orderRepository;
     private final LocalizationUtils localizationUtils;
 
     @Override
     public List<CommentResponse> getCommentsByProduct(Long productId) {
-        Sort sort = Sort.by("updatedAt").descending();
+        Sort sort = Sort.by(Sort.Direction.DESC, "id");
         List<Comment> comments = commentRepository.findByProductId(productId, sort);
 
         return comments.stream()
@@ -51,6 +59,14 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
+    public boolean canUserReviewProduct(Long userId, Long productId) {
+        if (userId == null || productId == null) {
+            return false;
+        }
+        return orderRepository.existsPurchasedProductWithStatuses(userId, productId, REVIEWABLE_STATUSES);
+    }
+
+    @Override
     @Transactional
     public CommentResponse insertComment(CommentDTO dto, Long currentUserId) {
         User user = userRepository.findById(currentUserId)
@@ -65,10 +81,19 @@ public class CommentServiceImpl implements CommentService {
                         localizationUtils.getMessage("product.error.not_found")
                 ));
 
+        if (!canUserReviewProduct(currentUserId, product.getId())) {
+            throw new AppException(
+                    ErrorCode.FORBIDDEN,
+                    "Chỉ khách hàng đã mua và giao hàng thành công mới có thể đánh giá sản phẩm này."
+            );
+        }
+
+        int normalizedRating = normalizeRating(dto.getRating());
         Comment comment = Comment.builder()
                 .user(user)
                 .product(product)
-                .content(dto.getContent())
+                .content(dto.getContent().trim())
+                .rating(normalizedRating)
                 .build();
 
         try {
@@ -95,7 +120,10 @@ public class CommentServiceImpl implements CommentService {
             );
         }
 
-        comment.setContent(dto.getContent());
+        comment.setContent(dto.getContent().trim());
+        if (dto.getRating() != null) {
+            comment.setRating(normalizeRating(dto.getRating()));
+        }
 
         try {
             Comment updatedComment = commentRepository.save(comment);
@@ -103,6 +131,13 @@ public class CommentServiceImpl implements CommentService {
         } catch (Exception e) {
             throw new AppException(ErrorCode.DATABASE_ERROR, localizationUtils.getMessage("comment.error.update_failed"));
         }
+    }
+
+    private int normalizeRating(Integer rating) {
+        if (rating == null) {
+            return 5;
+        }
+        return Math.max(1, Math.min(5, rating));
     }
 
     @Override

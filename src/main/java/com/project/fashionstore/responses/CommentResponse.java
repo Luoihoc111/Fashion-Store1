@@ -16,8 +16,20 @@ public class CommentResponse extends BaseResponse {
     @JsonProperty("id")
     private Long id;
 
+    @JsonProperty("product_id")
+    private Long productId;
+
+    @JsonProperty("user_id")
+    private Long userId;
+
+    @JsonProperty("user_name")
+    private String userName;
+
     @JsonProperty("content")
     private String content;
+
+    @JsonProperty("rating")
+    private Integer rating;
 
     @JsonProperty("user")
     private UserResponse userResponse;
@@ -29,7 +41,11 @@ public class CommentResponse extends BaseResponse {
 
         CommentResponse response = CommentResponse.builder()
                 .id(comment.getId())
+                .productId(comment.getProduct() != null ? comment.getProduct().getId() : null)
+                .userId(comment.getUser().getId())
+                .userName(comment.getUser().getFullName())
                 .content(comment.getContent())
+                .rating(comment.getRating() != null ? comment.getRating() : 5)
                 .userResponse(userResponse)
                 .build();
 

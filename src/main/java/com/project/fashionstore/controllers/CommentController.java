@@ -15,6 +15,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("${api.prefix}/comments")
@@ -23,6 +24,23 @@ public class CommentController {
     private final CommentService commentService;
     private final SecurityUtils securityUtils;
     private final LocalizationUtils localizationUtils;
+
+    @GetMapping("/user/can-review")
+    public ResponseEntity<ResponseObject> canReviewProduct(
+            @RequestParam("product_id") Long productId
+    ) {
+        User loginUser = securityUtils.getLoggedInUser();
+        boolean canReview = commentService.canUserReviewProduct(loginUser.getId(), productId);
+        List<CommentResponse> myReviews = commentService.getCommentsByUserAndProduct(loginUser.getId(), productId);
+
+        return ResponseEntity.ok(ResponseObject.builder()
+                .status(HttpStatus.OK)
+                .data(Map.of(
+                        "can_review", canReview,
+                        "my_reviews", myReviews
+                ))
+                .build());
+    }
 
     @GetMapping("/public/get-all")
     public ResponseEntity<ResponseObject> getAllComments(

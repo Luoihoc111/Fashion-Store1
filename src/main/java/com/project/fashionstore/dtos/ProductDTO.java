@@ -62,6 +62,9 @@ public class ProductDTO {
     /** Link ảnh đại diện trực tiếp (khi không upload file Multipart) */
     private String thumbnailUrl;
 
+    /** Màu tương ứng từng ảnh upload trong trường images */
+    private List<String> imageColors;
+
     public List<String> getKeptImages() {
         return keptImages;
     }

@@ -29,4 +29,8 @@ public class Comment extends BaseEntity {
 
     @Column(name = "content", length = 1000 )
     private String content;
+
+    @Column(name = "rating")
+    @Builder.Default
+    private Integer rating = 5;
 }

@@ -1,16 +1,17 @@
-﻿FROM eclipse-temurin:17-jdk-alpine as builder
+FROM eclipse-temurin:17-jdk-alpine AS builder
 WORKDIR /app
 COPY .mvn/ .mvn
 COPY mvnw pom.xml ./
-RUN chmod 777 -R ./mvnw
+RUN sed -i 's/\r$//' ./mvnw && chmod +x ./mvnw
 RUN ./mvnw dependency:go-offline
 COPY ./src ./src
-RUN ./mvnw clean install -DskipTests
+RUN ./mvnw clean package -DskipTests
 
 FROM eclipse-temurin:17-jre-alpine
-WORKDIR /angiday
-EXPOSE 8080
+WORKDIR /app
+EXPOSE 8090
 COPY --from=builder /app/target/*.jar fashionstore.jar
 ENTRYPOINT ["sh", "-c", "java -jar fashionstore.jar"]
+
 
 

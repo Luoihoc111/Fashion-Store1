@@ -9,6 +9,8 @@ public interface CommentService {
 
     List<CommentResponse> getCommentsByUserAndProduct(Long userId, Long productId);
 
+    boolean canUserReviewProduct(Long userId, Long productId);
+
     CommentResponse insertComment(CommentDTO dto, Long currentUserId);
 
     CommentResponse updateCommentByUser(Long commentId, CommentDTO dto, Long currentUserId);

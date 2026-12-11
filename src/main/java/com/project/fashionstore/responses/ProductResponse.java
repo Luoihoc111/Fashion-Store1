@@ -45,6 +45,31 @@ public class ProductResponse extends BaseResponse {
     @JsonProperty("images")
     private List<String> images;
 
+    @JsonProperty("color_images")
+    private List<ImageItem> colorImages;
+
+    @Getter
+    @Setter
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @Builder
+    public static class ImageItem {
+        private String url;
+        private String color;
+    }
+
+    public static List<ImageItem> buildColorImages(List<ProductImage> productImages) {
+        if (productImages == null || productImages.isEmpty()) {
+            return null;
+        }
+        return productImages.stream()
+                .map(pi -> ImageItem.builder()
+                        .url(ImageUrlBuilder.buildUrl(pi.getImageUrl()))
+                        .color(pi.getColor())
+                        .build())
+                .collect(Collectors.toList());
+    }
+
     @JsonProperty("category_name")
     private String categoryName;
 
@@ -108,11 +133,13 @@ public class ProductResponse extends BaseResponse {
         pr.setUpdatedAt(p.getUpdatedAt());
 
         List<String> imageUrls = null;
+        List<ImageItem> colorImageItems = null;
         if (p.getProductImages() != null && !p.getProductImages().isEmpty()) {
             List<String> filenames = p.getProductImages().stream()
                     .map(ProductImage::getImageUrl)
                     .collect(Collectors.toList());
             imageUrls = ImageUrlBuilder.buildUrls(filenames);
+            colorImageItems = buildColorImages(p.getProductImages());
         }
 
         if (!isAdmin && !isDetail) {
@@ -169,6 +196,7 @@ public class ProductResponse extends BaseResponse {
         pr.setInStock(stock > 0);
 
         pr.setImages(imageUrls);
+        pr.setColorImages(colorImageItems);
 
         if (!isAdmin) {
             applyDiscount(p, pr);

@@ -17,6 +17,17 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     Page<Order> findByUserId(Long userId, Pageable pageable);
 
+    @Query("SELECT COUNT(o) > 0 FROM Order o " +
+            "JOIN o.orderDetails od " +
+            "WHERE o.user.id = :userId " +
+            "AND od.product.id = :productId " +
+            "AND o.status IN (:statuses)")
+    boolean existsPurchasedProductWithStatuses(
+            @Param("userId") Long userId,
+            @Param("productId") Long productId,
+            @Param("statuses") List<OrderStatus> statuses
+    );
+
     @Query("SELECT o FROM Order o " +
             "LEFT JOIN o.orderDetails od " +
             "LEFT JOIN od.product p " +

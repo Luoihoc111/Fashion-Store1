@@ -109,25 +109,16 @@ public class ProductServiceImpl implements ProductService {
         Product saved = productRepository.save(p);
         log.info("✅ Product saved with sizes: ID={}", saved.getId());
 
-        if (images != null && !images.isEmpty()) {
-            for (MultipartFile f : images) {
-                String filename = safeUpload(f);
-                productImageRepository.save(
-                        ProductImage.builder()
-                                .product(saved)
-                                .imageUrl(filename)
-                                .build()
-                );
-            }
-        }
+        saveGalleryImages(saved, images, dto.getImageColors());
 
         List<SizeResponse> sizes = convertSize(saved.getSizeProducts());
 
         ProductResponse response = ProductResponse.from(saved, sizes, true, true);
 
-        List<String> imgUrls = productImageRepository.findByProductId(saved.getId())
-                .stream().map(ProductImage::getImageUrl).toList();
+        List<ProductImage> freshImages = productImageRepository.findByProductId(saved.getId());
+        List<String> imgUrls = freshImages.stream().map(ProductImage::getImageUrl).toList();
         response.setImages(ImageUrlBuilder.buildUrls(imgUrls));
+        response.setColorImages(ProductResponse.buildColorImages(freshImages));
 
         return response;
     }
@@ -282,29 +273,40 @@ public class ProductServiceImpl implements ProductService {
             log.info("🔍 ===== KẾT THÚC XÓA ẢNH =====\n");
         }
 
-        if (images != null && !images.isEmpty()) {
-            for (MultipartFile f : images) {
-                String filename = safeUpload(f);
-                productImageRepository.save(
-                        ProductImage.builder()
-                                .product(saved)
-                                .imageUrl(filename)
-                                .build()
-                );
-            }
-        }
+        saveGalleryImages(saved, images, dto.getImageColors());
 
         List<SizeResponse> sizes = convertSize(saved.getSizeProducts());
         ProductResponse response = ProductResponse.from(saved, sizes, true, true);
 
-        List<String> freshImageUrls = productImageRepository.findByProductId(saved.getId())
-                .stream()
+        List<ProductImage> freshImages = productImageRepository.findByProductId(saved.getId());
+        List<String> freshImageUrls = freshImages.stream()
                 .map(ProductImage::getImageUrl)
                 .toList();
 
         response.setImages(ImageUrlBuilder.buildUrls(freshImageUrls));
+        response.setColorImages(ProductResponse.buildColorImages(freshImages));
 
         return response;
+    }
+
+    private void saveGalleryImages(Product product, List<MultipartFile> images, List<String> imageColors) {
+        if (images == null || images.isEmpty()) {
+            return;
+        }
+        for (int i = 0; i < images.size(); i++) {
+            MultipartFile f = images.get(i);
+            String imgColor = (imageColors != null && i < imageColors.size())
+                    ? normalizeNullable(imageColors.get(i))
+                    : null;
+            String filename = safeUpload(f);
+            productImageRepository.save(
+                    ProductImage.builder()
+                            .product(product)
+                            .imageUrl(filename)
+                            .color(imgColor)
+                            .build()
+            );
+        }
     }
 
     @Override

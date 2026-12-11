@@ -6,7 +6,9 @@ import com.project.fashionstore.entity.User;
 import com.project.fashionstore.responses.LoginResponse;
 import com.project.fashionstore.base.PageResponse;
 import com.project.fashionstore.responses.RegisterResponse;
+import com.project.fashionstore.responses.UserAddressResponse;
 import com.project.fashionstore.responses.UserResponse;
+import com.project.fashionstore.services.UserAddressService;
 import com.project.fashionstore.services.UserService;
 import com.project.fashionstore.utils.LocalizationUtils;
 import com.project.fashionstore.services.impl.TokenServiceImpl;
@@ -34,6 +36,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class UserController {
     private final UserService userService;
+    private final UserAddressService userAddressService;
     private final LocalizationUtils localizationUtils;
     private final JwtTokenUtils jwtTokenUtils;
     private final UserDetailsService userDetailsService;
@@ -200,5 +203,108 @@ public class UserController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().build();
         }
+    }
+
+    @GetMapping("/user/addresses")
+    public ResponseEntity<List<UserAddressResponse>> getMyAddresses(
+            @RequestHeader("Authorization") String authorizationHeader
+    ) {
+        try {
+            User user = extractUser(authorizationHeader);
+            return ResponseEntity.ok(userAddressService.getAddresses(user));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+    }
+
+    @PostMapping("/user/addresses")
+    public ResponseEntity<?> createMyAddress(
+            @Valid @RequestBody UserAddressDTO dto,
+            BindingResult result,
+            @RequestHeader("Authorization") String authorizationHeader
+    ) {
+        if (result.hasErrors()) {
+            List<String> errors = result.getFieldErrors().stream()
+                    .map(FieldError::getDefaultMessage)
+                    .toList();
+            return ResponseEntity.badRequest().body(ResponseObject.builder()
+                    .status(HttpStatus.BAD_REQUEST)
+                    .message(String.join("; ", errors))
+                    .build());
+        }
+        try {
+            User user = extractUser(authorizationHeader);
+            return ResponseEntity.ok(userAddressService.createAddress(user, dto));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+    }
+
+    @PutMapping("/user/addresses/{addressId}")
+    public ResponseEntity<?> updateMyAddress(
+            @PathVariable Long addressId,
+            @Valid @RequestBody UserAddressDTO dto,
+            BindingResult result,
+            @RequestHeader("Authorization") String authorizationHeader
+    ) {
+        if (result.hasErrors()) {
+            List<String> errors = result.getFieldErrors().stream()
+                    .map(FieldError::getDefaultMessage)
+                    .toList();
+            return ResponseEntity.badRequest().body(ResponseObject.builder()
+                    .status(HttpStatus.BAD_REQUEST)
+                    .message(String.join("; ", errors))
+                    .build());
+        }
+        try {
+            User user = extractUser(authorizationHeader);
+            return ResponseEntity.ok(userAddressService.updateAddress(user, addressId, dto));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ResponseObject.builder()
+                    .status(HttpStatus.BAD_REQUEST)
+                    .message(e.getMessage())
+                    .build());
+        }
+    }
+
+    @PatchMapping("/user/addresses/{addressId}/default")
+    public ResponseEntity<?> setDefaultAddress(
+            @PathVariable Long addressId,
+            @RequestHeader("Authorization") String authorizationHeader
+    ) {
+        try {
+            User user = extractUser(authorizationHeader);
+            return ResponseEntity.ok(userAddressService.setDefaultAddress(user, addressId));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ResponseObject.builder()
+                    .status(HttpStatus.BAD_REQUEST)
+                    .message(e.getMessage())
+                    .build());
+        }
+    }
+
+    @DeleteMapping("/user/addresses/{addressId}")
+    public ResponseEntity<?> deleteMyAddress(
+            @PathVariable Long addressId,
+            @RequestHeader("Authorization") String authorizationHeader
+    ) {
+        try {
+            User user = extractUser(authorizationHeader);
+            userAddressService.deleteAddress(user, addressId);
+            return ResponseEntity.ok(ResponseObject.builder()
+                    .status(HttpStatus.OK)
+                    .message("Đã xóa địa chỉ")
+                    .build());
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ResponseObject.builder()
+                    .status(HttpStatus.BAD_REQUEST)
+                    .message(e.getMessage())
+                    .build());
+        }
+    }
+
+    private User extractUser(String authorizationHeader) throws Exception {
+        String extractedToken = authorizationHeader.substring(7);
+        return userService.getUserDetailsFromToken(extractedToken);
     }
 }

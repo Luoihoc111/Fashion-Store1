@@ -11,12 +11,19 @@ import com.project.fashionstore.repositories.RoleRepository;
 import com.project.fashionstore.repositories.UserRepository;
 import com.project.fashionstore.services.RoleService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class RoleServiceImpl implements RoleService {
@@ -50,7 +57,10 @@ public class RoleServiceImpl implements RoleService {
             List<Permission> perms = permissionRepository.findByNameIn(upperNames);
             role.setPermissions(new HashSet<>(perms));
         }
-        return roleRepository.save(role);
+        Role saved = roleRepository.save(role);
+        log.info("[RBAC_AUDIT] actor={} action=CREATE_ROLE targetRole={} permissions={} at={}",
+                getCurrentActor(), saved.getName(), formatPermissions(saved.getPermissions()), LocalDateTime.now());
+        return saved;
     }
 
     @Override
@@ -59,11 +69,15 @@ public class RoleServiceImpl implements RoleService {
         Role role = roleRepository.findById(roleId)
                 .orElseThrow(() -> new AppException(ErrorCode.DATA_NOT_FOUND, "Không tìm thấy role"));
 
+        Set<String> previousPerms = formatPermissions(role.getPermissions());
         List<String> upperNames = permissionNames == null ? List.of() :
                 permissionNames.stream().map(s -> s.trim().toUpperCase()).toList();
         List<Permission> perms = upperNames.isEmpty() ? List.of() : permissionRepository.findByNameIn(upperNames);
         role.setPermissions(new HashSet<>(perms));
-        return roleRepository.save(role);
+        Role saved = roleRepository.save(role);
+        log.info("[RBAC_AUDIT] actor={} action=UPDATE_ROLE_PERMISSIONS targetRole={} before={} after={} at={}",
+                getCurrentActor(), saved.getName(), previousPerms, formatPermissions(saved.getPermissions()), LocalDateTime.now());
+        return saved;
     }
 
     @Override
@@ -71,6 +85,9 @@ public class RoleServiceImpl implements RoleService {
     public User assignRolesToUser(Long userId, List<String> roleNames) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED, "Không tìm thấy người dùng"));
+
+        Set<String> previousRoles = user.getRoles() == null ? Set.of() :
+                user.getRoles().stream().map(Role::getName).collect(Collectors.toSet());
 
         HashSet<Role> assigned = new HashSet<>();
         for (String rName : roleNames) {
@@ -82,6 +99,22 @@ public class RoleServiceImpl implements RoleService {
         user.setRoles(assigned);
         // Giữ đồng bộ trường role chính (legacy)
         assigned.stream().findFirst().ifPresent(user::setRole);
-        return userRepository.save(user);
+        User saved = userRepository.save(user);
+        Set<String> afterRoles = assigned.stream().map(Role::getName).collect(Collectors.toSet());
+        log.info("[RBAC_AUDIT] actor={} action=ASSIGN_USER_ROLES targetUserId={} targetPhone={} before={} after={} at={}",
+                getCurrentActor(), saved.getId(), saved.getPhoneNumber(), previousRoles, afterRoles, LocalDateTime.now());
+        return saved;
+    }
+
+    private String getCurrentActor() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getName() != null ? auth.getName() : "SYSTEM";
+    }
+
+    private Set<String> formatPermissions(Set<Permission> permissions) {
+        if (permissions == null) {
+            return Set.of();
+        }
+        return permissions.stream().map(Permission::getName).collect(Collectors.toSet());
     }
 }

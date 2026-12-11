@@ -24,6 +24,7 @@ public class RoleController {
     private final RoleService roleService;
 
     @GetMapping("")
+    @PreAuthorize("hasAuthority('ROLE_MANAGE')")
     public ResponseEntity<List<Role>> getAllRoles() {
         return ResponseEntity.ok(roleService.getAllRoles());
     }

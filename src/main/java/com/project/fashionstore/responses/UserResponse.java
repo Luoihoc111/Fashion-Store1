@@ -7,6 +7,7 @@ import com.project.fashionstore.entity.User;
 import lombok.*;
 
 import java.util.Date;
+import java.util.Set;
 
 @Getter
 @Setter
@@ -36,6 +37,9 @@ public class UserResponse extends BaseResponse {
     @JsonProperty("role")
     private com.project.fashionstore.entity.Role role;
 
+    @JsonProperty("roles")
+    private Set<com.project.fashionstore.entity.Role> roles;
+
     public static UserResponse fromUser(User user) {
         UserResponse userResponse = UserResponse.builder()
                 .id(user.getId())
@@ -45,6 +49,7 @@ public class UserResponse extends BaseResponse {
                 .active(Boolean.TRUE.equals(user.getActive()))
                 .dateOfBirth(user.getDateOfBirth())
                 .role(user.getRole())
+                .roles(user.getRoles())
                 .build();
 
         userResponse.setCreatedAt(user.getCreatedAt());

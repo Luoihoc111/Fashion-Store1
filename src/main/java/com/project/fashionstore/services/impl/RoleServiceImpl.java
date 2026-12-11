@@ -27,6 +27,8 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class RoleServiceImpl implements RoleService {
+    private static final Set<String> PROTECTED_ROLES = Set.of("ADMIN", "ROLE_ADMIN", "USER", "ROLE_MEMBER");
+
     private final RoleRepository roleRepository;
     private final PermissionRepository permissionRepository;
     private final UserRepository userRepository;
@@ -104,6 +106,29 @@ public class RoleServiceImpl implements RoleService {
         log.info("[RBAC_AUDIT] actor={} action=ASSIGN_USER_ROLES targetUserId={} targetPhone={} before={} after={} at={}",
                 getCurrentActor(), saved.getId(), saved.getPhoneNumber(), previousRoles, afterRoles, LocalDateTime.now());
         return saved;
+    }
+
+    @Override
+    @Transactional
+    public void deleteRole(Long roleId) {
+        Role role = roleRepository.findById(roleId)
+                .orElseThrow(() -> new AppException(ErrorCode.DATA_NOT_FOUND, "Không tìm thấy vai trò"));
+
+        String roleName = role.getName() != null ? role.getName().trim().toUpperCase() : "";
+        if (PROTECTED_ROLES.contains(roleName)) {
+            throw new AppException(ErrorCode.OPERATION_NOT_ALLOWED, "Không thể xóa vai trò mặc định của hệ thống: " + roleName);
+        }
+
+        long usedCount = userRepository.countByRoleId(roleId) + userRepository.countAssignedUsersByRoleId(roleId);
+        if (usedCount > 0) {
+            throw new AppException(ErrorCode.OPERATION_NOT_ALLOWED, "Vai trò đang được gán cho tài khoản, vui lòng gỡ gán trước khi xóa.");
+        }
+
+        role.setPermissions(new HashSet<>());
+        roleRepository.save(role);
+        roleRepository.delete(role);
+        log.info("[RBAC_AUDIT] actor={} action=DELETE_ROLE targetRole={} roleId={} at={}",
+                getCurrentActor(), roleName, roleId, LocalDateTime.now());
     }
 
     private String getCurrentActor() {

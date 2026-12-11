@@ -69,21 +69,6 @@ public class RbacDataSeeder implements CommandLineRunner {
             roleRepository.save(legacyAdminRole);
         });
 
-        // STAFF: quyền vận hành sản phẩm, danh mục, đơn hàng
-        Set<String> staffPermNames = Set.of(
-                "PRODUCT_CREATE", "PRODUCT_UPDATE",
-                "CATEGORY_MANAGE",
-                "ORDER_VIEW_ALL", "ORDER_UPDATE_STATUS",
-                "COMMENT_MODERATE"
-        );
-        Role staffRole = roleRepository.findByName(Role.STAFF)
-                .orElseGet(() -> roleRepository.save(Role.builder().name(Role.STAFF).build()));
-        if (staffRole.getPermissions() == null || staffRole.getPermissions().isEmpty()) {
-            List<Permission> staffPerms = permissionRepository.findByNameIn(new ArrayList<>(staffPermNames));
-            staffRole.setPermissions(new HashSet<>(staffPerms));
-            roleRepository.save(staffRole);
-        }
-
         // USER: vai trò khách hàng mặc định
         roleRepository.findByName(Role.USER)
                 .orElseGet(() -> roleRepository.save(Role.builder().name(Role.USER).build()));

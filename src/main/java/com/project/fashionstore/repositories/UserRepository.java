@@ -14,6 +14,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByPhoneNumber(String phoneNumber);
     Optional<User> findByPhoneNumber(String phoneNumber);
 
+    long countByRoleId(Long roleId);
+
+    @Query("SELECT COUNT(u) FROM User u JOIN u.roles r WHERE r.id = :roleId")
+    long countAssignedUsersByRoleId(@Param("roleId") Long roleId);
+
     @Query("SELECT u FROM User u WHERE " +
             "(:keyword IS NULL OR :keyword = '' OR " +
             "LOWER(u.fullName) LIKE LOWER(CONCAT(:keyword, '%')) OR " +

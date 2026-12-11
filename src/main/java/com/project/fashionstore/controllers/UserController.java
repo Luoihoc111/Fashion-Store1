@@ -46,8 +46,7 @@ public class UserController {
     @Transactional
     public ResponseEntity<RegisterResponse> createUser(
             @Valid @RequestBody UserDTO userDTO,
-            BindingResult result
-    ) {
+            BindingResult result) {
         RegisterResponse response = new RegisterResponse();
         if (result.hasErrors()) {
             List<String> errors = result.getFieldErrors()
@@ -74,13 +73,13 @@ public class UserController {
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(
+
             @Valid @RequestBody UserLoginDTO userLoginDTO,
-            HttpServletRequest request
-    ) {
+            // RequestBody doc JSon tu FE do tu dong vao UserLoginDTO
+            HttpServletRequest request) {
         String token = userService.login(
                 userLoginDTO.getPhoneNumber(),
-                userLoginDTO.getPassword()
-        );
+                userLoginDTO.getPassword());
 
         String phone = jwtTokenUtils.extractPhoneNumber(token);
         User user = (User) userDetailsService.loadUserByUsername(phone);
@@ -104,8 +103,7 @@ public class UserController {
     public ResponseEntity<LoginResponse> verifyPassword(
             @RequestHeader("Authorization") String authorizationHeader,
             @RequestParam(name = "password") String password,
-            @RequestParam(name = "phoneNumber") String phoneNumber
-    ) {
+            @RequestParam(name = "phoneNumber") String phoneNumber) {
         try {
             boolean isValid = userService.verifyPassword(phoneNumber, password);
 
@@ -113,33 +111,27 @@ public class UserController {
                 return ResponseEntity.ok(
                         LoginResponse.builder()
                                 .message(localizationUtils.getMessage("user.verify_password.success"))
-                                .build()
-                );
+                                .build());
             } else {
                 return ResponseEntity.badRequest()
                         .body(LoginResponse.builder()
                                 .message(localizationUtils.getMessage("user.verify_password.failed"))
-                                .build()
-                        );
+                                .build());
             }
         } catch (Exception e) {
             return ResponseEntity.badRequest()
                     .body(LoginResponse.builder()
                             .message(localizationUtils.getMessage(
                                     "user.register.password_not_match",
-                                            e.getMessage()
-                            ))
-                            .build()
-                    );
-
+                                    e.getMessage()))
+                            .build());
 
         }
     }
 
     @GetMapping("/user/detail-self")
     public ResponseEntity<UserResponse> getUserDetailsSelf(
-            @RequestHeader("Authorization") String authorizationHeader
-    ) {
+            @RequestHeader("Authorization") String authorizationHeader) {
         try {
             String extractedToken = authorizationHeader.substring(7);
             User user = userService.getUserDetailsFromToken(extractedToken);
@@ -156,13 +148,11 @@ public class UserController {
             @RequestParam(required = false, defaultValue = "") String keyword,
             @RequestParam(required = false) Boolean active,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int limit
-    ) {
+            @RequestParam(defaultValue = "10") int limit) {
         Pageable pageable = PageRequest.of(
                 page,
                 limit,
-                Sort.by("fullName").ascending()
-        );
+                Sort.by("fullName").ascending());
 
         Page<User> userPage = userService.getUsers(keyword, active, pageable);
         Page<UserResponse> responsePage = userPage.map(UserResponse::fromUser);
@@ -174,8 +164,7 @@ public class UserController {
     public ResponseEntity<UserResponse> updateUserDetails(
             @PathVariable Long userId,
             @RequestBody UpdateUserDTO updatedUserDTO,
-            @RequestHeader("Authorization") String authorizationHeader
-    ) {
+            @RequestHeader("Authorization") String authorizationHeader) {
         try {
             String extractedToken = authorizationHeader.substring(7);
             User user = userService.getUserDetailsFromToken(extractedToken);
@@ -195,8 +184,7 @@ public class UserController {
     @PutMapping("/admin/block/{userId}/{active}")
     public ResponseEntity<UserResponse> blockUser(
             @PathVariable Long userId,
-            @PathVariable int active
-    ) {
+            @PathVariable int active) {
         try {
             User user = userService.blockOrEnable(userId, active > 0);
             return ResponseEntity.ok(UserResponse.fromUser(user));
@@ -207,8 +195,7 @@ public class UserController {
 
     @GetMapping("/user/addresses")
     public ResponseEntity<List<UserAddressResponse>> getMyAddresses(
-            @RequestHeader("Authorization") String authorizationHeader
-    ) {
+            @RequestHeader("Authorization") String authorizationHeader) {
         try {
             User user = extractUser(authorizationHeader);
             return ResponseEntity.ok(userAddressService.getAddresses(user));
@@ -221,8 +208,7 @@ public class UserController {
     public ResponseEntity<?> createMyAddress(
             @Valid @RequestBody UserAddressDTO dto,
             BindingResult result,
-            @RequestHeader("Authorization") String authorizationHeader
-    ) {
+            @RequestHeader("Authorization") String authorizationHeader) {
         if (result.hasErrors()) {
             List<String> errors = result.getFieldErrors().stream()
                     .map(FieldError::getDefaultMessage)
@@ -245,8 +231,7 @@ public class UserController {
             @PathVariable Long addressId,
             @Valid @RequestBody UserAddressDTO dto,
             BindingResult result,
-            @RequestHeader("Authorization") String authorizationHeader
-    ) {
+            @RequestHeader("Authorization") String authorizationHeader) {
         if (result.hasErrors()) {
             List<String> errors = result.getFieldErrors().stream()
                     .map(FieldError::getDefaultMessage)
@@ -270,8 +255,7 @@ public class UserController {
     @PatchMapping("/user/addresses/{addressId}/default")
     public ResponseEntity<?> setDefaultAddress(
             @PathVariable Long addressId,
-            @RequestHeader("Authorization") String authorizationHeader
-    ) {
+            @RequestHeader("Authorization") String authorizationHeader) {
         try {
             User user = extractUser(authorizationHeader);
             return ResponseEntity.ok(userAddressService.setDefaultAddress(user, addressId));
@@ -286,8 +270,7 @@ public class UserController {
     @DeleteMapping("/user/addresses/{addressId}")
     public ResponseEntity<?> deleteMyAddress(
             @PathVariable Long addressId,
-            @RequestHeader("Authorization") String authorizationHeader
-    ) {
+            @RequestHeader("Authorization") String authorizationHeader) {
         try {
             User user = extractUser(authorizationHeader);
             userAddressService.deleteAddress(user, addressId);

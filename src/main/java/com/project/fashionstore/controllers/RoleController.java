@@ -61,4 +61,11 @@ public class RoleController {
         User updated = roleService.assignRolesToUser(userId, dto.getRoleNames());
         return ResponseEntity.ok(new ResponseObject("Gán vai trò cho người dùng thành công", HttpStatus.OK, UserResponse.fromUser(updated)));
     }
+
+    @DeleteMapping("/admin/{roleId}")
+    @PreAuthorize("hasAuthority('ROLE_MANAGE')")
+    public ResponseEntity<ResponseObject> deleteRole(@PathVariable Long roleId) {
+        roleService.deleteRole(roleId);
+        return ResponseEntity.ok(new ResponseObject("Đã xóa vai trò thành công", HttpStatus.OK, null));
+    }
 }

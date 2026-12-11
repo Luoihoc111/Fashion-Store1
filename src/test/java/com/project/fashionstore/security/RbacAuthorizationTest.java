@@ -100,23 +100,27 @@ class RbacAuthorizationTest {
         assertThrows(AccessDeniedException.class, () ->
                 roleController.createRole(RoleDTO.builder().name("HACKER").build()));
         assertThrows(AccessDeniedException.class, () ->
+                roleController.deleteRole(4L));
+        assertThrows(AccessDeniedException.class, () ->
                 roleController.assignRolesToUser(1L, AssignUserRolesDTO.builder().roleNames(List.of("ADMIN")).build()));
 
-        // STAFF has PRODUCT_CREATE but NOT ROLE_MANAGE -> still denied
-        User staffUser = User.builder()
+        // MANAGER has PRODUCT_CREATE but NOT ROLE_MANAGE -> still denied
+        User managerUser = User.builder()
                 .id(2L)
                 .phoneNumber("0900000003")
                 .role(Role.builder()
                         .id(2L)
-                        .name("STAFF")
+                        .name("MANAGER")
                         .permissions(Set.of(Permission.builder().name("PRODUCT_CREATE").build()))
                         .build())
                 .build();
-        authenticateAs(staffUser);
+        authenticateAs(managerUser);
 
         assertThrows(AccessDeniedException.class, () -> roleController.getAllRoles());
         assertThrows(AccessDeniedException.class, () ->
                 roleController.updateRolePermissions(2L, List.of("ROLE_MANAGE")));
+        assertThrows(AccessDeniedException.class, () ->
+                roleController.deleteRole(2L));
     }
 
     @Test
@@ -137,11 +141,12 @@ class RbacAuthorizationTest {
         when(roleService.getAllRoles()).thenReturn(List.of(adminRole));
         when(roleService.createRole(any(RoleDTO.class)))
                 .thenReturn(Role.builder().id(5L).name("MANAGER").build());
-        when(roleService.assignRolesToUser(eq(1L), eq(List.of("STAFF"))))
+        when(roleService.assignRolesToUser(eq(1L), eq(List.of("MANAGER"))))
                 .thenReturn(User.builder().id(1L).phoneNumber("0900000001").role(adminRole).build());
 
         assertEquals(200, roleController.getAllRoles().getStatusCode().value());
         assertEquals(200, roleController.createRole(RoleDTO.builder().name("MANAGER").build()).getStatusCode().value());
-        assertEquals(200, roleController.assignRolesToUser(1L, AssignUserRolesDTO.builder().roleNames(List.of("STAFF")).build()).getStatusCode().value());
+        assertEquals(200, roleController.assignRolesToUser(1L, AssignUserRolesDTO.builder().roleNames(List.of("MANAGER")).build()).getStatusCode().value());
+        assertEquals(200, roleController.deleteRole(5L).getStatusCode().value());
     }
 }

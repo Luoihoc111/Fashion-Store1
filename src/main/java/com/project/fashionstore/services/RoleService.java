@@ -13,4 +13,5 @@ public interface RoleService {
     Role createRole(RoleDTO roleDTO);
     Role updateRolePermissions(Long roleId, List<String> permissionNames);
     User assignRolesToUser(Long userId, List<String> roleNames);
+    void deleteRole(Long roleId);
 }

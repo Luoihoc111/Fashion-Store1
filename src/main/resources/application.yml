@@ -27,6 +27,7 @@ spring:
     show-sql: true
     hibernate:
       ddl-auto: update
+    # Khi khoi dong Hirbernate tu so sanh cac file trong entity voi bang trong mysql them bang thi tu dong them cot vao mysql   
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQL8Dialect
@@ -47,6 +48,7 @@ api:
 
 jwt:
   expiration: 2592000
+  #token dang nhap co han 30 n
   expiration-refresh-token: 5184000
   secretKey: TaqlmGv1iEDMRiFp/pHuID1+T84IABfuA0xXh4GhiUI
 

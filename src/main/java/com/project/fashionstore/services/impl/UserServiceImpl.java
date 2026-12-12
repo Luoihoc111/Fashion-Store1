@@ -36,7 +36,6 @@ public class UserServiceImpl implements UserService {
         return userRepository.findAllUsers(keyword, active, pageable);
     }
 
-
     @Override
     @Transactional
     public User createUser(UserDTO dto) {
@@ -70,28 +69,35 @@ public class UserServiceImpl implements UserService {
     @Override
     public String login(String phoneNumber, String password) {
         User user = userRepository.findByPhoneNumber(phoneNumber)
-                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, localizationUtils.getMessage("user.login.wrong_phone_password")));
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED,
+                        localizationUtils.getMessage("user.login.wrong_phone_password")));
 
         if (!Boolean.TRUE.equals(user.getActive())) {
             throw new AppException(ErrorCode.USER_BLOCKED, localizationUtils.getMessage("user.login.user_is_locked"));
         }
+        // Neu tk bi admin khoa
 
-        UsernamePasswordAuthenticationToken auth =
-                new UsernamePasswordAuthenticationToken(phoneNumber, password, user.getAuthorities());
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(phoneNumber, password,
+                user.getAuthorities());
 
         authenticationManager.authenticate(auth);
+        // Spring lay mk dung BCryptPasswordEncoder so sanh voi may khau da ma khoa
+        // trong MySQL
 
         try {
             return jwtTokenUtil.generateToken(user);
         } catch (Exception e) {
-            throw new AppException(ErrorCode.INTERNAL_ERROR, localizationUtils.getMessage("auth.error.token_generation_failed"));
+            throw new AppException(ErrorCode.INTERNAL_ERROR,
+                    localizationUtils.getMessage("auth.error.token_generation_failed"));
         }
+        // khop thi sinh ra token
     }
 
     @Override
     public boolean verifyPassword(String phoneNumber, String password) {
         User user = userRepository.findByPhoneNumber(phoneNumber)
-                .orElseThrow(() -> new AppException(ErrorCode.DATA_NOT_FOUND, localizationUtils.getMessage("user.error.not_found")));
+                .orElseThrow(() -> new AppException(ErrorCode.DATA_NOT_FOUND,
+                        localizationUtils.getMessage("user.error.not_found")));
         return passwordEncoder.matches(password, user.getPassword());
     }
 
@@ -99,24 +105,30 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public User updateUser(Long userId, UpdateUserDTO updatedUserDTO) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new AppException(ErrorCode.DATA_NOT_FOUND, localizationUtils.getMessage("user.error.not_found")));
+                .orElseThrow(() -> new AppException(ErrorCode.DATA_NOT_FOUND,
+                        localizationUtils.getMessage("user.error.not_found")));
 
         String newPhone = updatedUserDTO.getPhoneNumber();
 
         if (newPhone != null && !newPhone.equals(user.getPhoneNumber())) {
             if (userRepository.existsByPhoneNumber(newPhone)) {
-                throw new AppException(ErrorCode.USER_EXISTED, localizationUtils.getMessage("user.register.phone_exists"));
+                throw new AppException(ErrorCode.USER_EXISTED,
+                        localizationUtils.getMessage("user.register.phone_exists"));
             }
             user.setPhoneNumber(newPhone);
         }
 
-        if (updatedUserDTO.getFullName() != null) user.setFullName(updatedUserDTO.getFullName());
-        if (updatedUserDTO.getAddress() != null) user.setAddress(updatedUserDTO.getAddress());
-        if (updatedUserDTO.getDateOfBirth() != null) user.setDateOfBirth(updatedUserDTO.getDateOfBirth());
+        if (updatedUserDTO.getFullName() != null)
+            user.setFullName(updatedUserDTO.getFullName());
+        if (updatedUserDTO.getAddress() != null)
+            user.setAddress(updatedUserDTO.getAddress());
+        if (updatedUserDTO.getDateOfBirth() != null)
+            user.setDateOfBirth(updatedUserDTO.getDateOfBirth());
 
         if (updatedUserDTO.getPassword() != null && !updatedUserDTO.getPassword().isEmpty()) {
             if (!updatedUserDTO.getPassword().equals(updatedUserDTO.getRetypePassword())) {
-                throw new AppException(ErrorCode.INVALID_ARGUMENT, localizationUtils.getMessage("user.verify_password.failed"));
+                throw new AppException(ErrorCode.INVALID_ARGUMENT,
+                        localizationUtils.getMessage("user.verify_password.failed"));
             }
             user.setPassword(passwordEncoder.encode(updatedUserDTO.getPassword()));
         }
@@ -128,7 +140,8 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public User blockOrEnable(Long userId, Boolean active) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new AppException(ErrorCode.DATA_NOT_FOUND, localizationUtils.getMessage("user.error.not_found")));
+                .orElseThrow(() -> new AppException(ErrorCode.DATA_NOT_FOUND,
+                        localizationUtils.getMessage("user.error.not_found")));
         user.setActive(active);
         return userRepository.save(user);
     }
@@ -140,6 +153,7 @@ public class UserServiceImpl implements UserService {
         }
         String phone = jwtTokenUtil.extractPhoneNumber(token);
         return userRepository.findByPhoneNumber(phone)
-                .orElseThrow(() -> new AppException(ErrorCode.DATA_NOT_FOUND, localizationUtils.getMessage("user.error.not_found")));
+                .orElseThrow(() -> new AppException(ErrorCode.DATA_NOT_FOUND,
+                        localizationUtils.getMessage("user.error.not_found")));
     }
 }

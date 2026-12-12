@@ -43,5 +43,14 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Luu bao cao Code Coverage (JaCoCo)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jacoco-coverage
+          path: target/site/jacoco
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Build goi JAR
         run: ./mvnw -B package -DskipTests

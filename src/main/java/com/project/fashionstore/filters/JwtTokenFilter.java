@@ -39,12 +39,13 @@ public class JwtTokenFilter extends OncePerRequestFilter {
     private final ObjectMapper objectMapper;
     private final TokenRepository tokenRepository;
 
+    // Mọi request đi vào Backend đều phải đi qua hàm doFilterInternal tại
+    // JwtTokenFilter.java trước khi chạm tới Controller:
     @Override
     protected void doFilterInternal(
             @NonNull HttpServletRequest request,
             @NonNull HttpServletResponse response,
-            @NonNull FilterChain filterChain
-    ) throws ServletException, IOException {
+            @NonNull FilterChain filterChain) throws ServletException, IOException {
 
         String requestURI = request.getRequestURI();
         String authHeader = request.getHeader("Authorization");
@@ -55,21 +56,22 @@ public class JwtTokenFilter extends OncePerRequestFilter {
         log.debug("🔍 AUTH HEADER: {}", authHeader != null ? "Bearer ***" : "null");
 
         try {
+            // Ham isBypassToken se xem URL nay co can xac thuc k k thi cho qua
             if (isBypassToken(request)) {
                 log.debug("✅ BYPASSED - No auth needed for: {}", requestURI);
                 filterChain.doFilter(request, response);
                 return;
             }
-
+            // neu token hoac ko bat dau bang Bearer thi se ra loi 401
             if (authHeader == null || !authHeader.startsWith("Bearer ")) {
                 log.debug("❌ Missing or invalid Authorization header");
                 filterChain.doFilter(request, response);
                 return;
             }
-
+            // cat bo 7 ki tu dau la Bearer va dau cach de lay ra dung chuoi JWT
             final String token = authHeader.substring(7);
             log.debug("🔑 Processing JWT token");
-
+            // Lay phone number tu token
             final String phoneNumber = jwtTokenUtil.extractPhoneNumber(token);
             log.debug("📱 Extracted phone: {}", phoneNumber);
 
@@ -85,15 +87,14 @@ public class JwtTokenFilter extends OncePerRequestFilter {
                             .orElse(false);
 
                     if (!isTokenValid) {
-                        sendErrorResponse(response, ErrorCode.UNAUTHENTICATED, "Token không hợp lệ hoặc đã bị đăng xuất");
+                        sendErrorResponse(response, ErrorCode.UNAUTHENTICATED,
+                                "Token không hợp lệ hoặc đã bị đăng xuất");
                         return;
                     }
-                    UsernamePasswordAuthenticationToken authenticationToken =
-                            new UsernamePasswordAuthenticationToken(
-                                    userDetails,
-                                    null,
-                                    userDetails.getAuthorities()
-                            );
+                    UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
+                            userDetails,
+                            null,
+                            userDetails.getAuthorities());
 
                     authenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
@@ -132,8 +133,7 @@ public class JwtTokenFilter extends OncePerRequestFilter {
                 "/actuator/health",
                 "/api-docs",
                 "/swagger-ui",
-                "/v3/api-docs"
-        );
+                "/v3/api-docs");
 
         return bypassPaths.stream().anyMatch(requestPath::contains);
     }
@@ -143,8 +143,7 @@ public class JwtTokenFilter extends OncePerRequestFilter {
 
         ResponseObject responseObject = ResponseObject.error(
                 errorCode.getStatusCode(),
-                message
-        );
+                message);
 
         response.setStatus(errorCode.getStatusCode().value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);

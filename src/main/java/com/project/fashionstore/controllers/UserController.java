@@ -80,12 +80,14 @@ public class UserController {
         String token = userService.login(
                 userLoginDTO.getPhoneNumber(),
                 userLoginDTO.getPassword());
+        // goi xuong tanf service
 
         String phone = jwtTokenUtils.extractPhoneNumber(token);
         User user = (User) userDetailsService.loadUserByUsername(phone);
 
         String userAgent = request.getHeader("User-Agent");
         boolean isMobile = userAgent != null && userAgent.toLowerCase().contains("mobile");
+        // Lấy user ra, kiểm tra User-Agent xem có phải điện thoại (mobile) không
         tokenService.addToken(user, token, isMobile);
 
         return ResponseEntity.ok(LoginResponse.builder()

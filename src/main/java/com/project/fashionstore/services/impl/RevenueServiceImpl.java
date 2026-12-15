@@ -40,6 +40,7 @@ public class RevenueServiceImpl implements RevenueService {
     private static final LocalDate DEFAULT_END = LocalDate.now();
 
 
+    // Chuyen chuoi MM/yyyy (vd 01/2026 - 12/2026) thanh khoang ngay LocalDate[batDau, ketThuc]
     private LocalDate[] parseRange(String start, String end) {
 
         if (start == null || start.isBlank() || end == null || end.isBlank()) {
@@ -66,10 +67,11 @@ public class RevenueServiceImpl implements RevenueService {
     }
 
     @Override
+    // Thong ke doanh thu, chi phi, loi nhuan theo tung san pham (co phan trang)
     public RevenueReportResponse getProductRevenueStats(
             int page, int limit, String start, String end, Long categoryId) {
 
-        LocalDate[] range = parseRange(start, end);
+        LocalDate[] range = parseRange(start, end); // Goi parseRange() o RevenueServiceImpl.java (dong 44)
         PageRequest pageable = PageRequest.of(page, limit);
 
         Page<ProductRevenueResponse> products =
@@ -78,6 +80,7 @@ public class RevenueServiceImpl implements RevenueService {
 
         products.forEach(product -> {
             if (product.getThumbnail() != null) {
+                // Chuyen ten anh thanh URL day du (goi ImageUrlBuilder.buildUrl() o ImageUrlBuilder.java dong 10)
                 product.setThumbnail(ImageUrlBuilder.buildUrl(product.getThumbnail()));
             }
         });
@@ -103,20 +106,22 @@ public class RevenueServiceImpl implements RevenueService {
 
 
     @Override
+    // Lay du lieu doanh thu theo tung thang de ve bieu do tren Dashboard Admin
     public List<MonthlyRevenueResponse> getRevenueChartData(
             String start, String end, Long categoryId) {
 
-        LocalDate[] range = parseRange(start, end);
+        LocalDate[] range = parseRange(start, end); // Goi parseRange() o RevenueServiceImpl.java (dong 44)
 
         return orderDetailRepository.getRevenueByMonth(
                 range[0], range[1], categoryId);
     }
 
     @Override
+    // Xuat bao cao doanh thu san pham ra file Excel (.xlsx) kem anh thu nho cua tung san pham
     public byte[] exportProductRevenueExcel(
             String start, String end, Long categoryId) throws IOException {
 
-        LocalDate[] range = parseRange(start, end);
+        LocalDate[] range = parseRange(start, end); // Goi parseRange() o RevenueServiceImpl.java (dong 44)
 
         PageRequest unlimited = PageRequest.of(0, Integer.MAX_VALUE);
         List<ProductRevenueResponse> list =
@@ -126,7 +131,7 @@ public class RevenueServiceImpl implements RevenueService {
 
         list.forEach(product -> {
             if (product.getThumbnail() != null) {
-                product.setThumbnail(ImageUrlBuilder.buildUrl(product.getThumbnail()));
+                product.setThumbnail(ImageUrlBuilder.buildUrl(product.getThumbnail())); // Goi buildUrl() o ImageUrlBuilder.java dong 10
             }
         });
 

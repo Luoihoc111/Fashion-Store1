@@ -43,6 +43,7 @@ public class FileServiceImpl implements FileService {
     private Cloudinary cloudinary;
     private final LocalizationUtils localizationUtils;
 
+    // Tu dong chay 1 lan ngay khi app khoi dong xong de ket noi voi Cloudinary
     @PostConstruct
     public void init() {
         try {
@@ -54,7 +55,7 @@ public class FileServiceImpl implements FileService {
             ));
 
             log.info("✅ Cloudinary FileService initialized successfully");
-            testConnection();
+            testConnection(); // Goi testConnection() o FileServiceImpl.java (dong 92)
 
         } catch (Exception e) {
             log.error("❌ Failed to initialize Cloudinary", e);
@@ -63,6 +64,7 @@ public class FileServiceImpl implements FileService {
     }
 
     @Override
+    // Xac dinh loai file anh (image/jpeg, image/png...) theo duoi ten file de tra ve trinh duyet
     public String getContentType(String filename) {
         if (filename == null) {
             return "application/octet-stream";
@@ -95,6 +97,7 @@ public class FileServiceImpl implements FileService {
         }
     }
 
+    // Kiem tra file upload co dung la anh (image/*) va dung luong <= 10MB khong
     @Override
     public boolean isValidImage(MultipartFile file) {
         if (file == null || file.isEmpty()) {
@@ -104,9 +107,10 @@ public class FileServiceImpl implements FileService {
         return contentType != null && contentType.startsWith("image/") && file.getSize() <= 10 * 1024 * 1024;
     }
 
+    // Tai file anh tu form multipart len Cloudinary va tra ve ten file UUID + duoi mo rong
     @Override
     public String storeImage(MultipartFile file) throws IOException {
-        if (!isValidImage(file)) {
+        if (!isValidImage(file)) { // Goi isValidImage() o FileServiceImpl.java (dong 101)
             throw new AppException(ErrorCode.FILE_UPLOAD_FAILED, localizationUtils.getMessage("file.upload.invalid"));
         }
 
@@ -117,10 +121,11 @@ public class FileServiceImpl implements FileService {
                 extension = originalFilename.substring(originalFilename.lastIndexOf("."));
             }
 
+            // Sinh ten ngau nhien UUID de khong bi trung ten anh tren Cloudinary
             String uuid = UUID.randomUUID().toString();
-
             String publicId = folder + "/" + uuid;
 
+            // Upload mang byte anh len Cloudinary
             Map uploadResult = cloudinary.uploader().upload(file.getBytes(),
                     ObjectUtils.asMap(
                             "public_id", publicId,
@@ -138,11 +143,12 @@ public class FileServiceImpl implements FileService {
         }
     }
 
+    // Xoa anh khoi Cloudinary theo publicId
     @Override
     public void deleteImage(String filename) {
         if (filename == null || filename.isBlank()) return;
         try {
-            String nameWithoutExtension = stripExtension(filename);
+            String nameWithoutExtension = stripExtension(filename); // Goi stripExtension() dong 212
             String publicId = folder + "/" + nameWithoutExtension;
 
             cloudinary.uploader().destroy(publicId, ObjectUtils.asMap("resource_type", "image"));
@@ -153,10 +159,11 @@ public class FileServiceImpl implements FileService {
         }
     }
 
+    // Tai anh tu Cloudinary ve dang Resource byte[] de API /products/public/images/{name} tra cho FE
     @Override
     public Resource loadImage(String filename) throws IOException {
         try {
-            String url = getImageUrl(filename);
+            String url = getImageUrl(filename); // Goi getImageUrl() o FileServiceImpl.java (dong 190)
 
             if (url == null) {
                 return null;
@@ -176,6 +183,7 @@ public class FileServiceImpl implements FileService {
         }
     }
 
+    // Tao URL https cua anh tren Cloudinary tu ten file UUID
     @Override
     public String getImageUrl(String filename) {
         if (filename == null || filename.isBlank()) {
@@ -183,7 +191,7 @@ public class FileServiceImpl implements FileService {
         }
 
         try {
-            String nameWithoutExtension = stripExtension(filename);
+            String nameWithoutExtension = stripExtension(filename); // Goi stripExtension() dong 212
 
             String publicId = folder + "/" + nameWithoutExtension;
 
@@ -198,6 +206,7 @@ public class FileServiceImpl implements FileService {
         }
     }
 
+    // Cat bo duoi .jpg/.png khoi ten file de lay publicId cho Cloudinary
     private String stripExtension(String filename) {
         if (filename != null && filename.contains(".")) {
             return filename.substring(0, filename.lastIndexOf('.'));
@@ -205,6 +214,7 @@ public class FileServiceImpl implements FileService {
         return filename;
     }
 
+    // Upload anh tu mang byte tho (dung khi import san pham co anh nhung tu file Excel)
     @Override
     public String uploadImageFromBytes(byte[] imageBytes) throws IOException {
         if (imageBytes == null || imageBytes.length == 0) {

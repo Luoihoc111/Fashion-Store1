@@ -25,15 +25,18 @@ public class VnPayConfig {
     private String currCode = "VND";
     private int expireMinutes = 15;
 
+    // Kiem tra da cau hinh ma merchant that (tmnCode & hashSecret) trong application.yml chua
     public boolean isRealConfigPresent() {
         return tmnCode != null && !tmnCode.isBlank()
                 && hashSecret != null && !hashSecret.isBlank();
     }
 
+    // Tra ve tmnCode that neu co, nguoc lai dung ma sandbox noi bo de test tren may local
     public String effectiveTmnCode() {
         return (tmnCode != null && !tmnCode.isBlank()) ? tmnCode.trim() : LOCAL_SANDBOX_TMN_CODE;
     }
 
+    // Tra ve hashSecret that neu co, nguoc lai dung secret sandbox noi bo
     public String effectiveHashSecret() {
         return (hashSecret != null && !hashSecret.isBlank()) ? hashSecret.trim() : LOCAL_SANDBOX_HASH_SECRET;
     }

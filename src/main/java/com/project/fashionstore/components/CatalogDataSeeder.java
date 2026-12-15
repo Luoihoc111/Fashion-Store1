@@ -29,16 +29,19 @@ public class CatalogDataSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        ensureThreeCoreCategories();
-        enrichExistingShoeMetadata();
+        // Khi server khoi dong, chuan hoa 3 danh muc chinh (Ao, Quan, Giay) va gan hang/phan loai cho giay
+        ensureThreeCoreCategories(); // Goi ham ensureThreeCoreCategories() o CatalogDataSeeder.java (dong 37)
+        enrichExistingShoeMetadata(); // Goi ham enrichExistingShoeMetadata() o CatalogDataSeeder.java (dong 71)
     }
 
+    // Dam bao DB luon co du 3 danh muc goc: Ao, Quan, Giay
     private void ensureThreeCoreCategories() {
         List<Category> all = categoryRepository.findAll();
 
-        Optional<Category> aoOpt = findByNameIgnoreCase(all, "Áo");
-        Optional<Category> quanAoOpt = findByNameIgnoreCase(all, "Quần áo");
+        Optional<Category> aoOpt = findByNameIgnoreCase(all, "Áo"); // Goi findByNameIgnoreCase() dong 106
+        Optional<Category> quanAoOpt = findByNameIgnoreCase(all, "Quần áo"); // Goi findByNameIgnoreCase() dong 106
 
+        // Neu DB cu co "Quan ao" rong thi doi ten thanh "Ao"
         if (aoOpt.isEmpty() && quanAoOpt.isPresent()) {
             Category cat = quanAoOpt.get();
             if (!categoryRepository.existsActiveProductsByCategoryId(cat.getId())) {
@@ -50,6 +53,7 @@ public class CatalogDataSeeder implements CommandLineRunner {
             }
         }
 
+        // Neu thieu danh muc nao trong 3 danh muc thi tu dong tao moi
         if (aoOpt.isEmpty()) {
             categoryRepository.save(Category.builder().name("Áo").active(true).build());
             log.info("✅ Created core category 'Áo'");
@@ -66,6 +70,7 @@ public class CatalogDataSeeder implements CommandLineRunner {
         }
     }
 
+    // Tu dong bo sung thong tin brand/subCategory cho cac doi giay cu neu con trong
     private void enrichExistingShoeMetadata() {
         List<Product> products = productRepository.findAll();
         int updated = 0;
@@ -81,11 +86,11 @@ public class CatalogDataSeeder implements CommandLineRunner {
                 changed = true;
             }
             if (p.getBrand() == null || p.getBrand().isBlank()) {
-                p.setBrand(inferShoeBrand(p.getName()));
+                p.setBrand(inferShoeBrand(p.getName())); // Goi inferShoeBrand() dong 113
                 changed = true;
             }
             if (p.getSubCategory() == null || p.getSubCategory().isBlank()) {
-                p.setSubCategory(inferShoeSubCategory(p.getName()));
+                p.setSubCategory(inferShoeSubCategory(p.getName())); // Goi inferShoeSubCategory() dong 135
                 changed = true;
             }
             if (changed) {

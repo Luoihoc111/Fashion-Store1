@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 public class ShippingController {
 
 
+    // Endpoint khung cho tinh nang giao hang (hien chua trien khai logic)
     @PostMapping("")
     public ResponseEntity<?> Shipping(
             @RequestHeader("Token") String token,

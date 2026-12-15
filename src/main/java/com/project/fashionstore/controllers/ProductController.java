@@ -32,11 +32,13 @@ public class ProductController {
     private final FileService fileService;
     private final LocalizationUtils localizationUtils;
 
+    // Cong khai: xem chi tiet 1 san pham (kem gia, mo ta, size/ton kho, anh theo mau)
     @GetMapping("/public/{id}")
     public ResponseEntity<ProductResponse> getProductDetail(@PathVariable Long id) {
-        return ResponseEntity.ok(productService.getProductDetail(id));
+        return ResponseEntity.ok(productService.getProductDetail(id)); // Goi getProductDetail() o ProductServiceImpl.java (dong 349)
     }
 
+    // Cong khai: tim kiem va loc san pham theo tu khoa, danh muc, khoang gia, sap xep
     @GetMapping("/public/search")
     public ResponseEntity<PageResponse<ProductResponse>> searchProducts(
             @RequestParam(defaultValue = "ALL") String keyword,
@@ -66,6 +68,7 @@ public class ProductController {
         Sort sort = Sort.by(orders);
         Pageable pageable = PageRequest.of(page, limit, sort);
 
+        // Goi searchProducts() o ProductServiceImpl.java (dong 370)
         Page<ProductResponse> productPage = productService.searchProducts(
                 keyword, categoryId, minPrice, maxPrice, active, pageable
         );
@@ -75,16 +78,18 @@ public class ProductController {
 
 
 
+    // Cong khai: tai anh san pham tu Cloudinary ve trinh duyet
     @GetMapping("/public/images/{imageName:.+}")
     public ResponseEntity<Resource> loadImage(@PathVariable String imageName) {
         try {
+            // Goi loadImage() o FileServiceImpl.java (dong 164)
             Resource resource = fileService.loadImage(imageName);
 
             if (resource == null || !resource.exists()) {
                 return ResponseEntity.notFound().build();
             }
 
-            String contentType = fileService.getContentType(imageName);
+            String contentType = fileService.getContentType(imageName); // Goi getContentType() o FileServiceImpl.java (dong 68)
 
             return ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType(contentType))
@@ -97,6 +102,7 @@ public class ProductController {
         }
     }
 
+    // Admin tao san pham moi kem upload anh & size (can quyen PRODUCT_CREATE)
     @PreAuthorize("hasAuthority('PRODUCT_CREATE')")
     @PostMapping(value = "/admin/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ProductResponse> createProduct(
@@ -104,10 +110,12 @@ public class ProductController {
             @RequestPart(value = "thumbnail", required = false) MultipartFile thumbnail,
             @RequestPart(value = "images", required = false) List<MultipartFile> images
     ) {
+        // Goi createProduct() o ProductServiceImpl.java (dong 56)
         ProductResponse response = productService.createProduct(dto, thumbnail, images);
         return ResponseEntity.ok(response);
     }
 
+    // Admin cap nhat san pham, ton kho, anh (can quyen PRODUCT_UPDATE)
     @PreAuthorize("hasAuthority('PRODUCT_UPDATE')")
     @PutMapping(value = "/admin/update/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ProductResponse> updateProduct(
@@ -116,24 +124,27 @@ public class ProductController {
             @RequestPart(value = "thumbnail", required = false) MultipartFile thumbnail,
             @RequestPart(value = "images", required = false) List<MultipartFile> images
     ) {
-        return ResponseEntity.ok(productService.updateProduct(id, dto, thumbnail, images));
+        return ResponseEntity.ok(productService.updateProduct(id, dto, thumbnail, images)); // Goi updateProduct() dong 139
     }
 
+    // Admin xoa mem san pham (can quyen PRODUCT_DELETE)
     @PreAuthorize("hasAuthority('PRODUCT_DELETE')")
     @DeleteMapping("/admin/delete/{id}")
     public ResponseEntity<String> deleteProduct(@PathVariable long id) {
-        productService.deleteProduct(id);
+        productService.deleteProduct(id); // Goi deleteProduct() o ProductServiceImpl.java (dong 326)
         return ResponseEntity.ok(localizationUtils.getMessage("product.delete.success"));
     }
 
+    // Cong khai: lay cac san pham giam gia manh nhat theo tung danh muc de hien o muc Sale
     @GetMapping("/public/thumbnails")
     public ResponseEntity<List<TopThumbnailResponse>> getTopDiscountThumbnails() {
-        return ResponseEntity.ok(productService.getTopDiscountThumbnails());
+        return ResponseEntity.ok(productService.getTopDiscountThumbnails()); // Goi getTopDiscountThumbnails() dong 415
     }
 
+    // Xoa toan bo anh trong thu muc Cloudinary (chi dung khi don dep du lieu test)
     @DeleteMapping("/public/delete-all-images")
     public ResponseEntity<String> deleteAllImages() {
-        fileService.deleteAllFiles();
+        fileService.deleteAllFiles(); // Goi deleteAllFiles() o FileServiceImpl.java
         return ResponseEntity.ok("Đã xóa toàn bộ ảnh trên Cloudinary thành công.");
     }
 }

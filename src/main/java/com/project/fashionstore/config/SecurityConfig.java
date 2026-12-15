@@ -21,6 +21,7 @@ public class SecurityConfig {
 
     private final UserRepository userRepository;
 
+    // Bean cung cap cach load thong tin User tu DB theo so dien thoai cho Spring Security
     @Bean
     public UserDetailsService userDetailsService() {
         log.info("Load UserDetailsService");
@@ -29,20 +30,23 @@ public class SecurityConfig {
                         "User not found with phone: " + phone));
     }
 
+    // Bean ma hoa mat khau bang thuat toan BCrypt (bam 1 chieu, khong dich nguoc duoc)
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    // Ket noi UserDetailsService va PasswordEncoder de kiem tra dang nhap khi goi authenticate()
     @Bean
     public AuthenticationProvider authenticationProvider() {
         log.info("Authentication Provider initialized");
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-        provider.setUserDetailsService(userDetailsService());
-        provider.setPasswordEncoder(passwordEncoder());
+        provider.setUserDetailsService(userDetailsService()); // Goi userDetailsService() o SecurityConfig.java (dong 26)
+        provider.setPasswordEncoder(passwordEncoder()); // Goi passwordEncoder() o SecurityConfig.java (dong 34)
         return provider;
     }
 
+    // Bean quan ly xac thuc chinh, duoc UserServiceImpl goi khi login
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         log.info("Authentication Manager initialized");

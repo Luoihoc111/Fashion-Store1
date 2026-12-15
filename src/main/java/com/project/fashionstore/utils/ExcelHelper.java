@@ -12,28 +12,31 @@ import java.util.*;
 @Component
 public class ExcelHelper {
 
+    // Doc file Excel (.xlsx) admin tai len, tach tung dong va anh nhung trong sheet thanh List<ProductRawData>
     public List<ProductRawData> parseExcel(MultipartFile file) throws IOException {
         List<ProductRawData> rawDataList = new ArrayList<>();
 
         try (Workbook workbook = new XSSFWorkbook(file.getInputStream())) {
             Sheet sheet = workbook.getSheetAt(0);
 
-            // 1. Tải Map ảnh
+            // 1. Tai Map anh nam trong tung dong (goi getImagesFromSheet() o ExcelHelper.java dong 56)
             Map<Integer, List<ProductRawData.ImageInfo>> rowImagesMap = getImagesFromSheet(sheet);
 
-            // 2. Đọc dữ liệu từng dòng
+            // 2. Đọc dữ liệu từng dòng (bo qua dong 0 la tieu de cot)
             for (int i = 1; i <= sheet.getLastRowNum(); i++) {
                 Row row = sheet.getRow(i);
                 if (row == null) continue;
+                // Doc ten san pham o cot 0 (goi getCellValueAsString() o ExcelHelper.java dong 82)
                 String productName = getCellValueAsString(row.getCell(0));
                 if (productName.isBlank()) continue;
 
                 List<ProductRawData.ImageInfo> imagesInRow = rowImagesMap.getOrDefault(i, new ArrayList<>());
 
+                // Dong goi du lieu tho cua 1 dong Excel vao ProductRawData
                 rawDataList.add(ProductRawData.builder()
                         .rowIndex(i)
                         .name(productName) // Cột 0
-                        .price(getCellValueAsNumeric(row.getCell(1))) // Cột 1
+                        .price(getCellValueAsNumeric(row.getCell(1))) // Cột 1 (goi getCellValueAsNumeric() dong 91)
                         .cost(getCellValueAsNumeric(row.getCell(2))) // Cột 2
                         .description(getCellValueAsString(row.getCell(3))) // Cột 3
                         // Cột 4 là Thumbnail (xử lý ở phần ảnh)

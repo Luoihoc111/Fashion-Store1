@@ -25,13 +25,14 @@ public class CommentController {
     private final SecurityUtils securityUtils;
     private final LocalizationUtils localizationUtils;
 
+    // Kiem tra user hien tai co quyen danh gia san pham nay khong (chi khi da mua & giao thanh cong)
     @GetMapping("/user/can-review")
     public ResponseEntity<ResponseObject> canReviewProduct(
             @RequestParam("product_id") Long productId
     ) {
-        User loginUser = securityUtils.getLoggedInUser();
-        boolean canReview = commentService.canUserReviewProduct(loginUser.getId(), productId);
-        List<CommentResponse> myReviews = commentService.getCommentsByUserAndProduct(loginUser.getId(), productId);
+        User loginUser = securityUtils.getLoggedInUser(); // Goi getLoggedInUser() o components/SecurityUtils.java (dong 11)
+        boolean canReview = commentService.canUserReviewProduct(loginUser.getId(), productId); // Goi canUserReviewProduct() o CommentServiceImpl.java (dong 64)
+        List<CommentResponse> myReviews = commentService.getCommentsByUserAndProduct(loginUser.getId(), productId); // Goi getCommentsByUserAndProduct() dong 55
 
         return ResponseEntity.ok(ResponseObject.builder()
                 .status(HttpStatus.OK)
@@ -42,6 +43,7 @@ public class CommentController {
                 .build());
     }
 
+    // Cong khai: lay tat ca danh gia cua 1 san pham (hoac loc theo userId)
     @GetMapping("/public/get-all")
     public ResponseEntity<ResponseObject> getAllComments(
             @RequestParam(value = "user_id", required = false) Long userId,
@@ -49,9 +51,9 @@ public class CommentController {
     ) {
         List<CommentResponse> commentResponses;
         if (userId == null) {
-            commentResponses = commentService.getCommentsByProduct(productId);
+            commentResponses = commentService.getCommentsByProduct(productId); // Goi getCommentsByProduct() o CommentServiceImpl.java (dong 44)
         } else {
-            commentResponses = commentService.getCommentsByUserAndProduct(userId, productId);
+            commentResponses = commentService.getCommentsByUserAndProduct(userId, productId); // Goi getCommentsByUserAndProduct() dong 55
         }
         return ResponseEntity.ok().body(ResponseObject.builder()
                 .status(HttpStatus.OK)
@@ -59,13 +61,14 @@ public class CommentController {
                 .build());
     }
 
+    // User dang danh gia san pham moi
     @PostMapping("/user/create")
     public ResponseEntity<ResponseObject> insertComment(
             @Valid @RequestBody CommentDTO commentDTO
     ) {
-        User loginUser = securityUtils.getLoggedInUser();
+        User loginUser = securityUtils.getLoggedInUser(); // Goi getLoggedInUser() o components/SecurityUtils.java (dong 11)
 
-        CommentResponse commentResponse = commentService.insertComment(commentDTO, loginUser.getId());
+        CommentResponse commentResponse = commentService.insertComment(commentDTO, loginUser.getId()); // Goi insertComment() o CommentServiceImpl.java (dong 74)
 
         return ResponseEntity.ok(
                 ResponseObject.builder()
@@ -74,14 +77,15 @@ public class CommentController {
                         .build());
     }
 
+    // User sua danh gia cua chinh minh
     @PutMapping("/user/update/{id}")
     public ResponseEntity<ResponseObject> updateCommentByUser(
             @PathVariable("id") Long commentId,
             @Valid @RequestBody CommentDTO commentDTO
     ) {
-        User loginUser = securityUtils.getLoggedInUser();
+        User loginUser = securityUtils.getLoggedInUser(); // Goi getLoggedInUser() o components/SecurityUtils.java (dong 11)
 
-        CommentResponse commentResponse = commentService.updateCommentByUser(commentId, commentDTO, loginUser.getId());
+        CommentResponse commentResponse = commentService.updateCommentByUser(commentId, commentDTO, loginUser.getId()); // Goi updateCommentByUser() o CommentServiceImpl.java (dong 114)
 
         return ResponseEntity.ok(
                 ResponseObject.builder()
@@ -90,10 +94,11 @@ public class CommentController {
                         .build());
     }
 
+    // User tu xoa danh gia cua minh
     @DeleteMapping("/user/delete/{id}")
     public ResponseEntity<ResponseObject> deleteCommentByUser(@PathVariable("id") Long commentId) {
-        User loginUser = securityUtils.getLoggedInUser();
-        commentService.deleteCommentByUser(commentId, loginUser.getId());
+        User loginUser = securityUtils.getLoggedInUser(); // Goi getLoggedInUser() o components/SecurityUtils.java (dong 11)
+        commentService.deleteCommentByUser(commentId, loginUser.getId()); // Goi deleteCommentByUser() o CommentServiceImpl.java (dong 151)
 
         return ResponseEntity.ok(
                 ResponseObject.builder()
@@ -101,10 +106,11 @@ public class CommentController {
                         .status(HttpStatus.OK)
                         .build());
     }
+    // Admin xoa binh luan vi pham (can quyen COMMENT_MODERATE)
     @PreAuthorize("hasAuthority('COMMENT_MODERATE')")
     @DeleteMapping("/admin/delete/{id}")
     public ResponseEntity<ResponseObject> deleteCommentByAdmin(@PathVariable("id") Long commentId) {
-        commentService.deleteCommentByAdmin(commentId);
+        commentService.deleteCommentByAdmin(commentId); // Goi deleteCommentByAdmin() o CommentServiceImpl.java (dong 174)
 
         return ResponseEntity.ok(
                 ResponseObject.builder()

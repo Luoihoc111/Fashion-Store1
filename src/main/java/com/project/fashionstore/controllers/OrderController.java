@@ -40,16 +40,18 @@ public class OrderController {
     private final UserService userService;
     private final PaymentService paymentService;
 
+    // User tao don hang moi (lay userId tu token de chong gia mao nguoi khac)
     @PostMapping("/user/create")
     public ResponseEntity<ResponseObject> createOrder(
             @Valid @RequestBody OrderDTO orderDTO,
             @RequestHeader("Authorization") String authorizationHeader
     ) throws Exception {
         String extractedToken = authorizationHeader.substring(7);
-        User user = userService.getUserDetailsFromToken(extractedToken);
+        User user = userService.getUserDetailsFromToken(extractedToken); // Goi getUserDetailsFromToken() o UserServiceImpl.java (dong 159)
 
         orderDTO.setUserId(user.getId());
 
+        // Goi createOrder() o OrderServiceImpl.java (dong 65)
         OrderResponse order = orderService.createOrder(orderDTO);
 
         log.info("User {} created order {}", user.getId(), order.getId());
@@ -61,6 +63,7 @@ public class OrderController {
         ));
     }
 
+    // User xem lich su don hang cua minh (co tim kiem va loc theo trang thai)
     @GetMapping("/user/{userId}")
     public ResponseEntity<PageResponse<OrderResponse>> getOrdersByUserId(
             @PathVariable Long userId,
@@ -72,7 +75,7 @@ public class OrderController {
     ) {
         try {
             String extractedToken = authorizationHeader.substring(7);
-            User requester = userService.getUserDetailsFromToken(extractedToken);
+            User requester = userService.getUserDetailsFromToken(extractedToken); // Goi getUserDetailsFromToken() o UserServiceImpl.java (dong 159)
 
             if (page < 0) {
                 throw new AppException(ErrorCode.INVALID_ARGUMENT, localizationUtils.getMessage("common.error.page_invalid"));
@@ -87,6 +90,7 @@ public class OrderController {
 
             PageRequest pageRequest = PageRequest.of(page, limit, Sort.by("id").descending());
 
+            // Goi getOrdersOfUser() o OrderServiceImpl.java (dong 326)
             Page<OrderResponse> orderPage = orderService.getOrdersOfUser(
                     userId,
                     trimmedKeyword,
@@ -109,6 +113,7 @@ public class OrderController {
         }
     }
 
+    // Admin lay danh sach tat ca don hang (can quyen ORDER_VIEW_ALL)
     @PreAuthorize("hasAuthority('ORDER_VIEW_ALL')")
     @GetMapping("/admin/get-all-orders")
     public ResponseEntity<?> getAllOrders(
@@ -131,6 +136,7 @@ public class OrderController {
 
             PageRequest pageRequest = PageRequest.of(page, limit, Sort.by("id").descending());
 
+            // Goi getOrdersOfAdmin() o OrderServiceImpl.java (dong 303)
             Page<OrderResponse> orderPage = orderService.getOrdersOfAdmin(
                     trimmedKeyword,
                     status,
@@ -151,19 +157,21 @@ public class OrderController {
         }
     }
 
+    // User xem chi tiet 1 don hang
     @GetMapping("/user/detail/{id}")
     public ResponseEntity<ResponseObject> getOrder(
             @PathVariable Long id,
             @RequestHeader("Authorization") String authorizationHeader
     ) {
         String extractedToken = authorizationHeader.substring(7);
-        User user = userService.getUserDetailsFromToken(extractedToken);
+        User user = userService.getUserDetailsFromToken(extractedToken); // Goi getUserDetailsFromToken() o UserServiceImpl.java (dong 159)
 
-        OrderResponse order = orderService.getOrder(id, user);
+        OrderResponse order = orderService.getOrder(id, user); // Goi getOrder() o OrderServiceImpl.java (dong 163)
 
         return ResponseEntity.ok(new ResponseObject(localizationUtils.getMessage("order.get.success"), HttpStatus.OK, order));
     }
 
+    // User huy don hang cua minh (hoan lai ton kho)
     @PutMapping("/user/cancel/{id}")
     public ResponseEntity<ResponseObject> cancelOrder(
             @PathVariable Long id,
@@ -171,13 +179,14 @@ public class OrderController {
             @RequestHeader("Authorization") String authorizationHeader
     ) {
         String extractedToken = authorizationHeader.substring(7);
-        User user = userService.getUserDetailsFromToken(extractedToken);
+        User user = userService.getUserDetailsFromToken(extractedToken); // Goi getUserDetailsFromToken() o UserServiceImpl.java (dong 159)
 
-        orderService.cancelOrder(id, reason, user);
+        orderService.cancelOrder(id, reason, user); // Goi cancelOrder() o OrderServiceImpl.java (dong 497)
 
         return ResponseEntity.ok(new ResponseObject(localizationUtils.getMessage("order.cancel.success"), HttpStatus.OK, null));
     }
 
+    // User sua thong tin don hang khi con dang PENDING
     @PatchMapping("/user/update/{id}")
     public ResponseEntity<ResponseObject> updateOrder(
             @PathVariable Long id,
@@ -186,11 +195,11 @@ public class OrderController {
     ) {
         try {
             String extractedToken = authorizationHeader.substring(7);
-            User user = userService.getUserDetailsFromToken(extractedToken);
+            User user = userService.getUserDetailsFromToken(extractedToken); // Goi getUserDetailsFromToken() o UserServiceImpl.java (dong 159)
 
             orderDTO.setUserId(user.getId());
 
-            OrderResponse updatedOrder = orderService.updateOrder(id, orderDTO, user);
+            OrderResponse updatedOrder = orderService.updateOrder(id, orderDTO, user); // Goi updateOrder() o OrderServiceImpl.java (dong 176)
 
             return ResponseEntity.ok(new ResponseObject(
                     localizationUtils.getMessage("order.update.success"),
@@ -204,6 +213,7 @@ public class OrderController {
         }
     }
 
+    // Admin cap nhat thong tin don hang bat ky (can quyen ORDER_UPDATE)
     @PreAuthorize("hasAuthority('ORDER_UPDATE')")
     @PatchMapping("/admin/update/{id}")
     public ResponseEntity<ResponseObject> updateOrderAdmin(
@@ -213,13 +223,13 @@ public class OrderController {
     ) {
         try {
             String extractedToken = authorizationHeader.substring(7);
-            User user = userService.getUserDetailsFromToken(extractedToken);
+            User user = userService.getUserDetailsFromToken(extractedToken); // Goi getUserDetailsFromToken() o UserServiceImpl.java (dong 159)
 
             if (orderDTO.getUserId() == null) {
                 orderDTO.setUserId(user.getId());
             }
 
-            OrderResponse updatedOrder = orderService.updateOrder(id, orderDTO, user);
+            OrderResponse updatedOrder = orderService.updateOrder(id, orderDTO, user); // Goi updateOrder() o OrderServiceImpl.java (dong 176)
 
             return ResponseEntity.ok(new ResponseObject(
                     localizationUtils.getMessage("order.update.success"),
@@ -233,6 +243,7 @@ public class OrderController {
         }
     }
 
+    // Admin doi trang thai don hang (can quyen ORDER_UPDATE_STATUS)
     @PreAuthorize("hasAuthority('ORDER_UPDATE_STATUS')")
     @PatchMapping("/admin/order/{id}/status")
     public ResponseEntity<ResponseObject> updateOrderStatus(
@@ -252,6 +263,7 @@ public class OrderController {
                     localizationUtils.getMessage("order.error.cancel_reason_required_status"));
         }
 
+        // Goi updateOrderStatus() o OrderServiceImpl.java (dong 442)
         OrderResponse updatedOrder = orderService.updateOrderStatus(id, status, reason);
 
         return ResponseEntity.ok(new ResponseObject(
@@ -261,20 +273,23 @@ public class OrderController {
         ));
     }
 
+    // Bao cao phan tich khach hang RFM (can quyen REVENUE_VIEW)
     @PreAuthorize("hasAuthority('REVENUE_VIEW')")
     @GetMapping("/admin/analytics/rfm")
     public ResponseEntity<ResponseObject> getRfmAnalytics() {
-        List<AnalysisRfmResponse> rfmData = orderService.getRfmnData();
+        List<AnalysisRfmResponse> rfmData = orderService.getRfmnData(); // Goi getRfmnData() o OrderServiceImpl.java (dong 372)
         return ResponseEntity.ok(new ResponseObject(localizationUtils.getMessage("analytics.rfm.success"), HttpStatus.OK, rfmData));
     }
 
+    // Bao cao ty le quay lai mua hang Retention (can quyen REVENUE_VIEW)
     @PreAuthorize("hasAuthority('REVENUE_VIEW')")
     @GetMapping("/admin/analytics/retention")
     public ResponseEntity<ResponseObject> getRetentionAnalytics() {
-        List<AnalysisRfmResponse> retentionData = orderService.getRetentionData();
+        List<AnalysisRfmResponse> retentionData = orderService.getRetentionData(); // Goi getRetentionData() o OrderServiceImpl.java (dong 407)
         return ResponseEntity.ok(new ResponseObject(localizationUtils.getMessage("analytics.retention.success"), HttpStatus.OK, retentionData));
     }
 
+    // Thong ke doanh thu & loi nhuan theo san pham (can quyen REVENUE_VIEW)
     @PreAuthorize("hasAuthority('REVENUE_VIEW')")
     @GetMapping("/admin/revenue/products")
     public ResponseEntity<RevenueReportResponse> getProductRevenueStats(
@@ -284,12 +299,14 @@ public class OrderController {
             @RequestParam(defaultValue = "10") int limit,
             @RequestParam(required = false) Long categoryId
     ) {
+        // Goi getProductRevenueStats() o RevenueServiceImpl.java (dong 71)
         RevenueReportResponse result =
                 revenueService.getProductRevenueStats(page, limit, start, end, categoryId);
 
         return ResponseEntity.ok(result);
     }
 
+    // Xuat bao cao doanh thu ra file Excel .xlsx (can quyen REVENUE_VIEW)
     @PreAuthorize("hasAuthority('REVENUE_VIEW')")
     @GetMapping("/admin/revenue/products/export")
     public ResponseEntity<?> exportProductRevenueExcel(
@@ -298,6 +315,7 @@ public class OrderController {
             @RequestParam(required = false) Long categoryId
     ) {
         try {
+            // Goi exportProductRevenueExcel() o RevenueServiceImpl.java (dong 121)
             byte[] excelFile = revenueService.exportProductRevenueExcel(start, end, categoryId);
 
             String suffix = (start != null && end != null) ? start + "_to_" + end : "all_time";
@@ -316,6 +334,7 @@ public class OrderController {
         }
     }
 
+    // Lay du lieu bieu do doanh thu theo thang (can quyen REVENUE_VIEW)
     @PreAuthorize("hasAuthority('REVENUE_VIEW')")
     @GetMapping("/admin/revenue/chart")
     public ResponseEntity<List<MonthlyRevenueResponse>> getRevenueChart(
@@ -323,11 +342,13 @@ public class OrderController {
             @RequestParam(required = false) String end,
             @RequestParam(required = false) Long categoryId
     ) {
+        // Goi getRevenueChartData() o RevenueServiceImpl.java (dong 110)
         List<MonthlyRevenueResponse> result = revenueService.getRevenueChartData(start, end, categoryId);
 
         return ResponseEntity.ok(result);
     }
 
+    // Admin xac nhan da thu tien cho don COD (can quyen ORDER_UPDATE_PAYMENT)
     @PreAuthorize("hasAuthority('ORDER_UPDATE_PAYMENT')")
     @PatchMapping("/admin/order/{orderId}/payment-status")
     public ResponseEntity<ResponseObject> updatePaymentStatus(
@@ -337,7 +358,7 @@ public class OrderController {
     ) {
         try {
             String extractedToken = authorizationHeader.substring(7);
-            User admin = userService.getUserDetailsFromToken(extractedToken);
+            User admin = userService.getUserDetailsFromToken(extractedToken); // Goi getUserDetailsFromToken() o UserServiceImpl.java (dong 159)
 
             PaymentStatus paymentStatus;
             try {
@@ -347,6 +368,7 @@ public class OrderController {
                         localizationUtils.getMessage("payment.status.invalid"));
             }
 
+            // Goi updateOrderPaymentStatus() o PaymentServiceImpl.java (dong 544)
             paymentService.updateOrderPaymentStatus(orderId, paymentStatus, admin);
 
             String messageKey = paymentStatus == PaymentStatus.PAID

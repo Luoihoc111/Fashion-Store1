@@ -18,9 +18,11 @@ public class CartController {
     private final CartService cartService;
     private final LocalizationUtils localizationUtils;
 
+    // API cong khai kiem tra lai gio hang (ton kho va gia moi nhat) truoc khi dat don
     @PostMapping("/public/verify")
     public ResponseEntity<?> verifyCart(@RequestBody CartVerifyRequest request) {
         try {
+            // Goi ham verifyCart() o CartServiceImpl.java (dong 31)
             CartVerifyResponse response = cartService.verifyCart(request);
             return ResponseEntity.ok(response);
         } catch (Exception e) {

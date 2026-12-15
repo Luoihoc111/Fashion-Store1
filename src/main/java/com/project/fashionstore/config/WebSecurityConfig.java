@@ -43,8 +43,7 @@ public class WebSecurityConfig {
                                 .csrf(AbstractHttpConfigurer::disable)// Tắt cơ chế CSRF truyền thống dùng cho web
                                                                       // server-side cookie, vì app mình dùng REST API +
                                                                       // JWT Token.
-                                .cors(cors -> cors.configurationSource(corsConfigurationSource()))// Cho phep FE goi APi
-                                                                                                  // k bi chan
+                                .cors(cors -> cors.configurationSource(corsConfigurationSource()))// Cho phep FE goi APi k bi chan (goi corsConfigurationSource() dong 91)
                                 .sessionManagement(session -> session
                                                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                                 // Stateless Server không lưu "ai đang đăng nhập" trong RAM nữa. Mọi request gửi

@@ -26,6 +26,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional
+    // Admin tao danh muc san pham moi (kiem tra khong duoc trung ten dang active)
     public Category createCategory(CategoryDTO categoryDTO) {
         String name = categoryDTO.getName().trim();
 
@@ -46,6 +47,7 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
+    // Tim danh muc theo ID, khong thay thi bao CATEGORY_NOT_FOUND
     public Category getCategoryById(Long id) {
         return categoryRepository.findById(id)
                 .orElseThrow(() -> new AppException(
@@ -55,15 +57,18 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
+    // Lay tat ca danh muc dang hoat dong (active = true)
     public List<Category> getAllCategories() {
         return categoryRepository.findByActiveTrue();
     }
 
     @Override
+    // Tim kiem & phan trang danh muc: Admin xem duoc ca danh muc an, User chi xem danh muc active
     public Page<Category> getCategories(String keyword, String active, Pageable pageable) {
         String trimmedKeyword = (keyword != null) ? keyword.trim() : null;
         String searchKeyword = (trimmedKeyword == null || trimmedKeyword.isEmpty()) ? "ALL" : trimmedKeyword;
 
+        // Kiem tra nguoi goi co phai Admin khong (goi SecurityUtils.isAdmin() o utils/SecurityUtils.java dong 9)
         boolean isAdmin = SecurityUtils.isAdmin();
 
         if (isAdmin) {
@@ -83,6 +88,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional
+    // Admin cap nhat ten hoac bat/tat trang thai danh muc (neu dang co SP active thi khong cho tat)
     public Category updateCategory(Long id, CategoryDTO categoryDTO) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new AppException(
@@ -132,6 +138,7 @@ public class CategoryServiceImpl implements CategoryService {
         }
     }
 
+    // Xoa mem danh muc: khong cho xoa neu van con san pham dang hoat dong ben trong
     @Override
     @Transactional
     public void deleteCategory(Long id) {

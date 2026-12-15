@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class GsonConfiguration {
 
+    // Bean Gson dung de chuyen doi qua lai giua Object Java va chuoi JSON
     @Bean
     public Gson gson() {
         return new GsonBuilder()

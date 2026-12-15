@@ -41,6 +41,7 @@ public class ProductServiceImpl implements ProductService {
     private final OrderDetailRepository orderDetailRepository;
     private final LocalizationUtils localizationUtils;
 
+    // Goi FileServiceImpl.storeImage() (dong 110) de upload anh len Cloudinary
     private String safeUpload(MultipartFile f) {
         try {
             return fileService.storeImage(f);
@@ -51,6 +52,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
+    // Admin tao san pham moi kem upload anh dai dien, anh chi tiet (co gan mau) va danh sach size/ton kho
     public ProductResponse createProduct(ProductDTO dto,
                                          MultipartFile thumbnail,
                                          List<MultipartFile> images) {
@@ -67,6 +69,7 @@ public class ProductServiceImpl implements ProductService {
             throw new AppException(ErrorCode.CATEGORY_INACTIVE, localizationUtils.getMessage("category.error.inactive"));
         }
 
+        // Neu co file thumbnail upload len thi day len Cloudinary (goi safeUpload() dong 45)
         String thumbName = null;
         if (thumbnail != null && !thumbnail.isEmpty()) {
             thumbName = safeUpload(thumbnail);
@@ -89,9 +92,10 @@ public class ProductServiceImpl implements ProductService {
                 .color(dto.getColor())
                 .material(dto.getMaterial())
                 .brand(dto.getBrand())
-                .subCategory(normalizeNullable(dto.getSubCategory()))
+                .subCategory(normalizeNullable(dto.getSubCategory())) // Goi normalizeNullable() dong 444
                 .build();
 
+        // Tao cac dong SizeProduct (Size + Mau + So luong ton kho)
         if (dto.getSizeQuantities() != null && !dto.getSizeQuantities().isEmpty()) {
             for (ProductSizeDTO sizeDto : dto.getSizeQuantities()) {
                 if (sizeDto.getSizeName() == null || sizeDto.getSizeName().trim().isEmpty()) continue;
@@ -109,14 +113,16 @@ public class ProductServiceImpl implements ProductService {
         Product saved = productRepository.save(p);
         log.info("✅ Product saved with sizes: ID={}", saved.getId());
 
+        // Luu cac anh phu vao ProductImage (goi saveGalleryImages() o ProductServiceImpl.java dong 297)
         saveGalleryImages(saved, images, dto.getImageColors());
 
-        List<SizeResponse> sizes = convertSize(saved.getSizeProducts());
+        List<SizeResponse> sizes = convertSize(saved.getSizeProducts()); // Goi convertSize() dong 458
 
         ProductResponse response = ProductResponse.from(saved, sizes, true, true);
 
         List<ProductImage> freshImages = productImageRepository.findByProductId(saved.getId());
         List<String> imgUrls = freshImages.stream().map(ProductImage::getImageUrl).toList();
+        // Chuyen ten anh thanh URL (goi ImageUrlBuilder.buildUrls() o ImageUrlBuilder.java dong 30)
         response.setImages(ImageUrlBuilder.buildUrls(imgUrls));
         response.setColorImages(ProductResponse.buildColorImages(freshImages));
 
@@ -125,6 +131,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
+    // Admin cap nhat san pham, ton kho theo size/mau, xoa anh cu va them anh moi
     public ProductResponse updateProduct(Long id,
                                          ProductDTO dto,
                                          MultipartFile thumbnail,
@@ -311,6 +318,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
+    // Xoa mem san pham (active = false); chan xoa neu SP dang nam trong don hang
     public void deleteProduct(long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.DATA_NOT_FOUND));
@@ -325,7 +333,7 @@ public class ProductServiceImpl implements ProductService {
 
         List<ProductImage> imgs = productImageRepository.findByProductId(id);
         for (ProductImage img : imgs) {
-            fileService.deleteImage(img.getImageUrl());
+            fileService.deleteImage(img.getImageUrl()); // Goi FileServiceImpl.deleteImage() dong 149
         }
 
         product.setActive(false);
@@ -333,8 +341,9 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    // Lay chi tiet 1 san pham (Admin xem duoc gia von/SP an; User chi xem SP dang active)
     public ProductResponse getProductDetail(long productId) {
-        boolean isAdmin = SecurityUtils.isAdmin();
+        boolean isAdmin = SecurityUtils.isAdmin(); // Goi SecurityUtils.isAdmin() o utils/SecurityUtils.java dong 9
 
         Product product;
 
@@ -346,13 +355,14 @@ public class ProductServiceImpl implements ProductService {
                     .orElseThrow(() -> new AppException(ErrorCode.DATA_NOT_FOUND));
         }
 
-        List<SizeResponse> sizes = convertSize(sizeProductRepository.findByProductId(productId));
+        List<SizeResponse> sizes = convertSize(sizeProductRepository.findByProductId(productId)); // Goi convertSize() dong 458
 
         return ProductResponse.from(product, sizes, isAdmin, true);
     }
 
 
     @Override
+    // Tim kiem & loc san pham theo tu khoa, danh muc, khoang gia (co phan trang)
     public Page<ProductResponse> searchProducts(String keyword, Long categoryId,
                                                 Double minPrice, Double maxPrice,
                                                 Boolean active,
@@ -384,11 +394,13 @@ public class ProductServiceImpl implements ProductService {
         return page.map(p -> ProductResponse.from(p, null, isAdmin, false));
     }
 
+    // Lay danh sach size va ton kho cua 1 san pham theo productId -> goi ham convertSize() o ProductServiceImpl.java (dong 465)
     @Override
     public List<SizeResponse> getSizesByProductId(Long productId) {
         return convertSize(sizeProductRepository.findByProductId(productId));
     }
 
+    // Lay danh sach URL anh chi tiet cua san pham theo productId
     @Override
     public List<String> getImagesByProductId(Long productId) {
         List<ProductImage> list = productImageRepository.findByProductId(productId);
@@ -398,6 +410,7 @@ public class ProductServiceImpl implements ProductService {
                 .toList();
     }
 
+    // Lay anh dai dien cac san pham giam gia manh nhat tung danh muc (hien thi trang chu)
     @Override
     public List<TopThumbnailResponse> getTopDiscountThumbnails() {
         List<Product> products = productRepository.findTopDiscountProductsPerCategory();

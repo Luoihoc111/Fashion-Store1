@@ -37,6 +37,7 @@ public class CouponController {
     private final UserService userService;
     private final LocalizationUtils localizationUtils;
 
+    // Admin lay danh sach tat ca voucher (co tim kiem va phan trang)
     @PreAuthorize("hasAuthority('COUPON_MANAGE')")
     @GetMapping("/admin/get-all")
     public ResponseEntity<PageResponse<CouponResponse>> getAllCoupons(
@@ -52,63 +53,74 @@ public class CouponController {
                 Sort.by("name").ascending()
         );
 
+        // Goi getAllCoupons() o CouponServiceImpl.java (dong 557)
         Page<CouponResponse> couponPage = couponService.getAllCoupons(keyword, active, pageable);
 
         return ResponseEntity.ok(PageResponse.of(couponPage));
     }
 
 
+    // Admin tao 1 voucher moi
     @PreAuthorize("hasAuthority('COUPON_MANAGE')")
     @PostMapping("/admin/create")
     public ResponseEntity<ResponseObject> createCoupon(@Valid @RequestBody CouponDTO couponDTO) {
+        // Goi createCoupon() o CouponServiceImpl.java (dong 52)
         CouponResponse response = couponService.createCoupon(couponDTO);
         return ResponseEntity.ok(
                 new ResponseObject(localizationUtils.getMessage("coupon.create.success"), HttpStatus.OK, response)
         );
     }
 
+    // Admin cap phat ma giam gia rieng cho danh sach nguoi dung
     @PreAuthorize("hasAuthority('COUPON_MANAGE')")
     @PostMapping("/admin/grant")
     public ResponseEntity<ResponseObject> grantCouponToUsers(@Valid @RequestBody GrantCouponDTO dto) {
+        // Goi grantCouponToUsers() o CouponServiceImpl.java (dong 137)
         List<CouponResponse> responses = couponService.grantCouponToUsers(dto);
         return ResponseEntity.ok(
                 new ResponseObject("Đã cấp " + responses.size() + " phiếu giảm giá thành công", HttpStatus.OK, responses)
         );
     }
 
+    // User lay danh sach voucher minh duoc su dung
     @GetMapping("/user/my-coupons")
     public ResponseEntity<ResponseObject> getMyCoupons(
             @RequestHeader("Authorization") String authorizationHeader
     ) throws Exception {
         String token = authorizationHeader.substring(7);
-        User user = userService.getUserDetailsFromToken(token);
-        List<CouponResponse> coupons = couponService.getMyCoupons(user);
+        User user = userService.getUserDetailsFromToken(token); // Goi getUserDetailsFromToken() o UserServiceImpl.java (dong 161)
+        List<CouponResponse> coupons = couponService.getMyCoupons(user); // Goi getMyCoupons() o CouponServiceImpl.java (dong 527)
         return ResponseEntity.ok(
                 new ResponseObject(localizationUtils.getMessage("coupon.get_list.success"), HttpStatus.OK, coupons)
         );
     }
 
+    // Admin cap nhat voucher
     @PreAuthorize("hasAuthority('COUPON_MANAGE')")
     @PatchMapping("/admin/update/{id}")
     public ResponseEntity<ResponseObject> updateCoupon(
             @PathVariable Long id,
             @RequestBody CouponDTO couponDTO
     ) {
+        // Goi updateCoupon() o CouponServiceImpl.java (dong 209)
         CouponResponse response = couponService.updateCoupon(id, couponDTO);
         return ResponseEntity.ok(
                 new ResponseObject(localizationUtils.getMessage("coupon.update.success"), HttpStatus.OK, response)
         );
     }
 
+    // Admin xoa mem (vo hieu hoa) voucher
     @PreAuthorize("hasAuthority('COUPON_MANAGE')")
     @DeleteMapping("/admin/delete/{id}")
     public ResponseEntity<ResponseObject> deleteCoupon(@PathVariable Long id) {
+        // Goi deleteCoupon() o CouponServiceImpl.java (dong 313)
         couponService.deleteCoupon(id);
         return ResponseEntity.ok(
                 new ResponseObject(localizationUtils.getMessage("coupon.delete.success"), HttpStatus.OK, null)
         );
     }
 
+    // Tinh thu tong tien va so tien giam gia khi chon voucher o man hinh Checkout
     @PostMapping("/user/calculate")
     public ResponseEntity<ResponseObject> calculateCouponValue(@RequestBody OrderDTO orderDTO) {
         try {
@@ -118,6 +130,7 @@ public class CouponController {
                 couponCodes = Collections.singletonList(orderDTO.getCouponCode());
             }
 
+            // Goi calculateCouponValue() o CouponServiceImpl.java (dong 403)
             OrderCalculationResponse result = couponService.calculateCouponValue(
                     couponCodes,
                     orderDTO.getCartItems()
@@ -142,9 +155,11 @@ public class CouponController {
         }
     }
 
+    // Lay danh sach voucher hop le & khong hop le (kem ly do) cho gio hang hien tai
     @PostMapping("/user/available")
     public ResponseEntity<ResponseObject> getAvailableCoupons(@RequestBody CartVerifyRequest request) {
         try {
+            // Goi getApplicableCoupons() o CouponServiceImpl.java (dong 322)
             CouponAvailableResponse response = couponService.getApplicableCoupons(request.getItems());
 
             return ResponseEntity.ok(

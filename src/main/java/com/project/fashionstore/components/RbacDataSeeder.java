@@ -44,9 +44,11 @@ public class RbacDataSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
+        // Khi app vua khoi dong, tu dong kiem tra va tao du 15 quyen (Permission) mac dinh trong DB
         Set<Permission> allPermissions = new HashSet<>();
 
         for (Map.Entry<String, String> entry : DEFAULT_PERMISSIONS.entrySet()) {
+            // Neu quyen chua co trong bang permissions thi tao moi
             Permission permission = permissionRepository.findByName(entry.getKey())
                     .orElseGet(() -> permissionRepository.save(
                             Permission.builder()
@@ -57,7 +59,7 @@ public class RbacDataSeeder implements CommandLineRunner {
             allPermissions.add(permission);
         }
 
-        // ADMIN: toàn quyền
+        // ADMIN: luon duoc cap toan bo 15 quyen quan tri
         Role adminRole = roleRepository.findByName(Role.ADMIN)
                 .orElseGet(() -> roleRepository.save(Role.builder().name(Role.ADMIN).build()));
         adminRole.setPermissions(new HashSet<>(allPermissions));
@@ -69,7 +71,7 @@ public class RbacDataSeeder implements CommandLineRunner {
             roleRepository.save(legacyAdminRole);
         });
 
-        // USER: vai trò khách hàng mặc định
+        // USER: vai trò khách hàng mặc định (0 quyen quan tri - nguyen tac Least Privilege)
         roleRepository.findByName(Role.USER)
                 .orElseGet(() -> roleRepository.save(Role.builder().name(Role.USER).build()));
 

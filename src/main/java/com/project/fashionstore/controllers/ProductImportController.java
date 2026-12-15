@@ -23,6 +23,7 @@ public class ProductImportController {
     private final ProductImportService productImportService;
     private final LocalizationUtils localizationUtils;
 
+    // Admin upload file Excel .xlsx de import hang loat san pham (can quyen PRODUCT_IMPORT)
     @PreAuthorize("hasAuthority('PRODUCT_IMPORT')")
     @PostMapping(value = "/admin/uploads/excel", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> importProducts(@RequestParam("file") MultipartFile file) {
@@ -34,6 +35,7 @@ public class ProductImportController {
                 return ResponseEntity.badRequest().body(localizationUtils.getMessage("product.upload.file.format_error"));
             }
 
+            // Goi ham importProducts() o ProductImportServiceImpl.java (dong 43)
             List<String> errorReport = productImportService.importProducts(file);
 
             if (errorReport.isEmpty()) {

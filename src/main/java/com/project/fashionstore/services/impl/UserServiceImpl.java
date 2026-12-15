@@ -32,12 +32,14 @@ public class UserServiceImpl implements UserService {
     private final LocalizationUtils localizationUtils;
 
     @Override
+    // Tim kiem & phan trang danh sach tai khoan cho Admin
     public Page<User> getUsers(String keyword, Boolean active, Pageable pageable) {
         return userRepository.findAllUsers(keyword, active, pageable);
     }
 
     @Override
     @Transactional
+    // Dang ky tai khoan moi (kiem tra trung SDT, ma hoa mat khau BCrypt, gan quyen mac dinh)
     public User createUser(UserDTO dto) {
         if (userRepository.existsByPhoneNumber(dto.getPhoneNumber())) {
             throw new AppException(ErrorCode.USER_EXISTED,
@@ -46,6 +48,7 @@ public class UserServiceImpl implements UserService {
 
         long userCount = userRepository.count();
 
+        // Neu la tai khoan dau tien trong he thong thi cap ADMIN, nguoc lai mac dinh USER
         String roleName = (userCount == 0) ? "ADMIN" : "USER";
 
         Role userRole = roleRepository.findByName(roleName)
@@ -55,7 +58,7 @@ public class UserServiceImpl implements UserService {
         User newUser = User.builder()
                 .fullName(dto.getFullName())
                 .phoneNumber(dto.getPhoneNumber())
-                .password(passwordEncoder.encode(dto.getPassword()))
+                .password(passwordEncoder.encode(dto.getPassword())) // Ma hoa mat khau bang BCryptPasswordEncoder (SecurityConfig.java dong 34)
                 .address(dto.getAddress())
                 .dateOfBirth(dto.getDateOfBirth())
                 .active(true)
@@ -67,6 +70,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    // Dang nhap: kiem tra ton tai, kiem tra khoa, xac thuc BCrypt, sinh JWT token
     public String login(String phoneNumber, String password) {
         User user = userRepository.findByPhoneNumber(phoneNumber)
                 .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED,
@@ -85,6 +89,7 @@ public class UserServiceImpl implements UserService {
         // trong MySQL
 
         try {
+            // Sinh chuoi JWT (goi generateToken() o JwtTokenUtils.java dong 34)
             return jwtTokenUtil.generateToken(user);
         } catch (Exception e) {
             throw new AppException(ErrorCode.INTERNAL_ERROR,
@@ -94,6 +99,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    // Kiem tra mat khau hien tai co khop trong DB khong (dung khi doi mat khau)
     public boolean verifyPassword(String phoneNumber, String password) {
         User user = userRepository.findByPhoneNumber(phoneNumber)
                 .orElseThrow(() -> new AppException(ErrorCode.DATA_NOT_FOUND,
@@ -103,6 +109,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
+    // Cap nhat thong tin ca nhan hoac doi mat khau cho User
     public User updateUser(Long userId, UpdateUserDTO updatedUserDTO) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.DATA_NOT_FOUND,
@@ -138,6 +145,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
+    // Khoa hoac mo khoa tai khoan User
     public User blockOrEnable(Long userId, Boolean active) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.DATA_NOT_FOUND,
@@ -147,10 +155,13 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    // Giai ma JWT token de lay ra doi tuong User tu DB
     public User getUserDetailsFromToken(String token) {
+        // Kiem tra het han (goi isTokenExpired() o JwtTokenUtils.java dong 88)
         if (jwtTokenUtil.isTokenExpired(token)) {
             throw new AppException(ErrorCode.UNAUTHORIZED, localizationUtils.getMessage("auth.error.token_expired"));
         }
+        // Rut so dien thoai (goi extractPhoneNumber() o JwtTokenUtils.java dong 94)
         String phone = jwtTokenUtil.extractPhoneNumber(token);
         return userRepository.findByPhoneNumber(phone)
                 .orElseThrow(() -> new AppException(ErrorCode.DATA_NOT_FOUND,

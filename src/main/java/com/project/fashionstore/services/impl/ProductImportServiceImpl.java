@@ -39,20 +39,25 @@ public class ProductImportServiceImpl implements ProductImportService {
 
     @Override
     @Transactional
+    // Import hang loat san pham tu file Excel (chay da luong 10 thread + upload anh len Cloudinary)
     public List<String> importProducts(MultipartFile file) throws IOException {
         processingProductNames.clear();
 
         Locale currentLocale = LocaleContextHolder.getLocale();
 
+        // Doc du lieu tho va anh tu file Excel (goi parseExcel() o ExcelHelper.java dong 16)
         List<ProductRawData> rawDataList = excelHelper.parseExcel(file);
+        // Lay hoac tao moi danh muc theo ten trong Excel (goi getOrCreateCategories() dong 152)
         Map<String, Category> categoryMap = getOrCreateCategories(rawDataList);
         List<String> errorReport = Collections.synchronizedList(new ArrayList<>());
 
+        // Xu ly song song tung dong Excel bang ExecutorService (10 luong)
         List<CompletableFuture<ProductPair>> futures = rawDataList.stream()
                 .map(raw -> CompletableFuture.supplyAsync(() -> {
                     LocaleContextHolder.setLocale(currentLocale);
 
                     try {
+                        // Validate va upload anh cho tung san pham (goi processOneProduct() dong 98)
                         return processOneProduct(raw, categoryMap);
                     } catch (InvalidExcelDataException e) {
                         String msg = localizationUtils.getMessage("product.import.error.row", raw.getRowIndex(), e.getMessage());
@@ -76,6 +81,7 @@ public class ProductImportServiceImpl implements ProductImportService {
         if (!processedPairs.isEmpty()) {
             List<Product> products = processedPairs.stream().map(ProductPair::getProduct).toList();
             productRepository.saveAll(products);
+            // Luu bang con SizeProduct va ProductImage (goi saveChildEntities() dong 171)
             saveChildEntities(processedPairs);
         }
 

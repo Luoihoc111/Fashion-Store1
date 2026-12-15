@@ -32,9 +32,11 @@ public class TokenServiceImpl implements TokenService {
 
     @Transactional
     @Override
+    // Luu token moi vao bang tokens trong MySQL, gioi han toi da MAX_TOKENS = 3 thiet bi moi tai khoan
     public Token addToken(User user,String token, boolean isMobileDevice) {
         List<Token> userTokens = tokenRepository.findByUser(user);
         int tokenCount = userTokens.size();
+        // Neu da dat gioi han 3 token thi xoa bot 1 token cu (uu tien xoa phien khong phai mobile)
         if (tokenCount >= MAX_TOKENS) {
             boolean hasNonMobileToken = !userTokens.stream().allMatch(Token::isMobile);
             Token tokenToDelete;
@@ -48,6 +50,7 @@ public class TokenServiceImpl implements TokenService {
             }
             tokenRepository.delete(tokenToDelete);
         }
+        // Tinh thoi diem het han cua token = hien tai + expiration (30 ngay)
         long expirationInSeconds = expiration;
         LocalDateTime expirationDateTime = LocalDateTime.now().plusSeconds(expirationInSeconds);
         Token newToken = Token.builder()
@@ -60,6 +63,7 @@ public class TokenServiceImpl implements TokenService {
                 .expirationDate(expirationDateTime)
                 .isMobile(isMobileDevice)
                 .build();
+        // Luu ban ghi token vao DB
         tokenRepository.save(newToken);
         return newToken;
     }

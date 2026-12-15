@@ -40,6 +40,7 @@ public class CommentServiceImpl implements CommentService {
     private final LocalizationUtils localizationUtils;
 
     @Override
+    // Lay toan bo danh gia cua 1 san pham (moi nhat len truoc)
     public List<CommentResponse> getCommentsByProduct(Long productId) {
         Sort sort = Sort.by(Sort.Direction.DESC, "id");
         List<Comment> comments = commentRepository.findByProductId(productId, sort);
@@ -50,6 +51,7 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
+    // Lay danh gia cua 1 user cu the cho 1 san pham
     public List<CommentResponse> getCommentsByUserAndProduct(Long userId, Long productId) {
         List<Comment> comments = commentRepository.findByUserIdAndProductId(userId, productId);
 
@@ -59,6 +61,7 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
+    // Kiem tra user da mua san pham va don co trang thai DELIVERED/COMPLETED chua moi cho phep danh gia
     public boolean canUserReviewProduct(Long userId, Long productId) {
         if (userId == null || productId == null) {
             return false;
@@ -68,6 +71,7 @@ public class CommentServiceImpl implements CommentService {
 
     @Override
     @Transactional
+    // Dang danh gia moi (chi cho phep khi da mua va giao hang thanh cong)
     public CommentResponse insertComment(CommentDTO dto, Long currentUserId) {
         User user = userRepository.findById(currentUserId)
                 .orElseThrow(() -> new AppException(
@@ -81,6 +85,7 @@ public class CommentServiceImpl implements CommentService {
                         localizationUtils.getMessage("product.error.not_found")
                 ));
 
+        // Chan khach chua mua hoac don chua giao danh gia (goi canUserReviewProduct() o CommentServiceImpl.java dong 64)
         if (!canUserReviewProduct(currentUserId, product.getId())) {
             throw new AppException(
                     ErrorCode.FORBIDDEN,
@@ -88,6 +93,7 @@ public class CommentServiceImpl implements CommentService {
             );
         }
 
+        // Kep so sao trong khoang 1..5 (goi normalizeRating() o CommentServiceImpl.java dong 141)
         int normalizedRating = normalizeRating(dto.getRating());
         Comment comment = Comment.builder()
                 .user(user)
@@ -106,6 +112,7 @@ public class CommentServiceImpl implements CommentService {
 
     @Override
     @Transactional
+    // User tu sua danh gia cua chinh minh (kiem tra dung chu so huu comment)
     public CommentResponse updateCommentByUser(Long commentId, CommentDTO dto, Long currentUserId) {
         Comment comment = commentRepository.findById(commentId)
                 .orElseThrow(() -> new AppException(
@@ -122,7 +129,7 @@ public class CommentServiceImpl implements CommentService {
 
         comment.setContent(dto.getContent().trim());
         if (dto.getRating() != null) {
-            comment.setRating(normalizeRating(dto.getRating()));
+            comment.setRating(normalizeRating(dto.getRating())); // Goi normalizeRating() dong 141
         }
 
         try {
@@ -133,6 +140,7 @@ public class CommentServiceImpl implements CommentService {
         }
     }
 
+    // Chuan hoa so sao danh gia nam trong khoang 1 den 5
     private int normalizeRating(Integer rating) {
         if (rating == null) {
             return 5;
@@ -140,6 +148,7 @@ public class CommentServiceImpl implements CommentService {
         return Math.max(1, Math.min(5, rating));
     }
 
+    // Nguoi dung tu xoa binh luan cua chinh minh (kiem tra dung chu so huu moi cho xoa)
     @Override
     @Transactional
     public void deleteCommentByUser(Long commentId, Long currentUserId) {
@@ -163,6 +172,7 @@ public class CommentServiceImpl implements CommentService {
         }
     }
 
+    // Admin xoa binh luan vi pham cua bat ky ai
     @Override
     @Transactional
     public void deleteCommentByAdmin(Long commentId) {

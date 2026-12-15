@@ -13,6 +13,7 @@ public class SizeServiceImpl {
 
     private final SizeProductRepository sizeProductRepository;
 
+    // Lay danh sach tat ca size va ton kho cua 1 san pham theo productId
     public List<SizeProduct> getSizeList(Long productId) {
         try {
             return sizeProductRepository.findByProductId(productId);

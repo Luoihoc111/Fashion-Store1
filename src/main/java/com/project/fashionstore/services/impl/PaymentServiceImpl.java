@@ -45,20 +45,22 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     @Transactional
+    // Tao giao dich thanh toan cho don hang (mac dinh bankCode = null, locale = "vn")
     public Object createPayment(Order order, GatewayType gatewayType) throws Exception {
-        return createPayment(order, gatewayType, null, "vn");
+        return createPayment(order, gatewayType, null, "vn"); // Goi createPayment() o PaymentServiceImpl.java (dong 56)
     }
 
     @Override
     @Transactional
+    // Khoi tao giao dich thanh toan: kiem tra don hop le, huy giao dich PENDING cu, tao link VNPay
     public Object createPayment(Order order, GatewayType gatewayType, String bankCode, String locale) throws Exception {
         log.info("Creating payment for order {} with gateway {}", order.getId(), gatewayType);
 
-        validateOrderForPayment(order);
-        cancelExistingPendingTransactions(order.getId());
+        validateOrderForPayment(order); // Goi validateOrderForPayment() o PaymentServiceImpl.java (dong 157)
+        cancelExistingPendingTransactions(order.getId()); // Goi cancelExistingPendingTransactions() dong 173
 
         if (gatewayType == GatewayType.VNPAY) {
-            return createVnPayPayment(order, bankCode, locale);
+            return createVnPayPayment(order, bankCode, locale); // Goi createVnPayPayment() o PaymentServiceImpl.java (dong 227)
         }
 
         throw new AppException(ErrorCode.PAYMENT_GATEWAY_NOT_SUPPORTED,
@@ -67,7 +69,9 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     @Transactional
+    // Xu ly khi trinh duyet khach quay ve tu VNPay (Return URL): kiem tra chu ky, so tien va cap nhat PAID
     public VnPayReturnResponse handleVnPayReturn(Map<String, String> params) {
+        // Kiem tra chu ky HMAC-SHA512 tu VNPay gui ve (goi VnPayUtil.verifySignature() o VnPayUtil.java dong 111)
         if (!VnPayUtil.verifySignature(params, vnPayConfig.effectiveHashSecret())) {
             log.warn("VNPay return invalid signature for txnRef={}", params != null ? params.get("vnp_TxnRef") : null);
             throw new AppException(ErrorCode.PAYMENT_INVALID_SIGNATURE,
@@ -79,11 +83,13 @@ public class PaymentServiceImpl implements PaymentService {
                 .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_TRANSACTION_NOT_FOUND,
                         localizationUtils.getMessage("payment.transaction.not_found")));
 
+        // Doi chieu so tien nhan duoc voi so tien cua don hang trong DB (goi isAmountMatching() dong 381)
         if (!isAmountMatching(params.get("vnp_Amount"), transaction.getAmount())) {
             throw new AppException(ErrorCode.PAYMENT_CALLBACK_FAILED,
                     localizationUtils.getMessage("payment.vnpay.invalid_amount"));
         }
 
+        // Neu giao dich van dang PENDING thi cap nhat ket qua va doi Order -> PAID (goi applyVnPayCallbackResult() dong 330)
         if (transaction.getStatus() == TransactionStatus.PENDING) {
             applyVnPayCallbackResult(transaction, params);
         }
@@ -110,8 +116,10 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     @Transactional
+    // Xu ly Webhook IPN (server VNPay tu goi ngam sang server minh de chot giao dich)
     public VnPayIpnResponse handleVnPayIpn(Map<String, String> params) {
         try {
+            // Kiem tra chu ky (goi VnPayUtil.verifySignature() o VnPayUtil.java dong 111)
             if (!VnPayUtil.verifySignature(params, vnPayConfig.effectiveHashSecret())) {
                 log.warn("VNPay IPN invalid signature for txnRef={}", params != null ? params.get("vnp_TxnRef") : null);
                 return VnPayIpnResponse.of("97", "Invalid Signature");
@@ -129,17 +137,20 @@ public class PaymentServiceImpl implements PaymentService {
                 return VnPayIpnResponse.of("01", "Order not found");
             }
 
+            // Kiem tra khop so tien (goi isAmountMatching() o PaymentServiceImpl.java dong 381)
             if (!isAmountMatching(params.get("vnp_Amount"), transaction.getAmount())) {
                 log.warn("VNPay IPN amount mismatch for txnRef={}: received={}, expected={}",
                         txnRef, params.get("vnp_Amount"), transaction.getAmount() * 100);
                 return VnPayIpnResponse.of("04", "Invalid Amount");
             }
 
+            // Neu don da xu ly truoc do roi thi bao da xac nhan (tranh cong tien/luu trung 2 lan)
             if (transaction.getStatus() != TransactionStatus.PENDING) {
                 log.info("VNPay IPN transaction {} already confirmed with status {}", txnRef, transaction.getStatus());
                 return VnPayIpnResponse.of("02", "Order already confirmed");
             }
 
+            // Cap nhat trang thai giao dich + don hang thanh PAID (goi applyVnPayCallbackResult() dong 330)
             applyVnPayCallbackResult(transaction, params);
             return VnPayIpnResponse.of("00", "Confirm Success");
         } catch (Exception e) {
@@ -181,6 +192,7 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     @Transactional
+    // Tao callback gia lap thanh toan thanh cong/that bai khi test Sandbox noi bo, tu ky HMAC roi goi handleVnPayReturn() (dong 75)
     public VnPayReturnResponse simulateVnPayReturn(String txnRef, String responseCode, String bankCode) {
         PaymentTransaction transaction = paymentTransactionRepository.findByTransactionId(txnRef)
                 .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_TRANSACTION_NOT_FOUND,
@@ -188,7 +200,7 @@ public class PaymentServiceImpl implements PaymentService {
 
         String resolvedCode = (responseCode != null && !responseCode.isBlank()) ? responseCode.trim() : "00";
         String resolvedBank = (bankCode != null && !bankCode.isBlank()) ? bankCode.trim() : "NCB";
-        String payDate = VnPayUtil.formatVietnamTime(VnPayUtil.nowInVietnam());
+        String payDate = VnPayUtil.formatVietnamTime(VnPayUtil.nowInVietnam()); // Goi VnPayUtil dong 143 & 147
         String txNo = "00".equals(resolvedCode)
                 ? String.valueOf(System.currentTimeMillis() % 100000000L)
                 : "0";
@@ -208,13 +220,15 @@ public class PaymentServiceImpl implements PaymentService {
         params.put("vnp_TransactionNo", txNo);
         params.put("vnp_TransactionStatus", resolvedCode);
 
+        // Tu ky bang hmacSHA512 (VnPayUtil.java dong 29 & 55) roi chuyen sang handleVnPayReturn() (dong 75)
         String hashData = VnPayUtil.buildHashData(params);
         String secureHash = VnPayUtil.hmacSHA512(vnPayConfig.effectiveHashSecret(), hashData);
         params.put("vnp_SecureHash", secureHash);
 
-        return handleVnPayReturn(params);
+        return handleVnPayReturn(params); // Goi handleVnPayReturn() o PaymentServiceImpl.java (dong 75)
     }
 
+    // Dong goi tham so VNPay, ky HMAC-SHA512 va luu PaymentTransaction PENDING vao DB
     private VnPayPaymentResponse createVnPayPayment(Order order, String bankCode, String locale) {
         String effectiveTmn = vnPayConfig.effectiveTmnCode();
         String effectiveSecret = vnPayConfig.effectiveHashSecret();
@@ -399,6 +413,7 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
 
+    // Lay danh sach giao dich VNPay cua 1 don hang cho khach (chi chu don moi duoc xem)
     @Override
     public List<PaymentTransaction> getTransactionsByOrder(Long orderId, User requester) {
         List<PaymentTransaction> transactions = paymentTransactionRepository
@@ -415,6 +430,7 @@ public class PaymentServiceImpl implements PaymentService {
         return transactions;
     }
 
+    // Xem chi tiet 1 giao dich cu the (chi chu so huu don hang moi duoc xem)
     @Override
     public PaymentTransaction getTransactionById(Long transactionId, User requester) {
         PaymentTransaction transaction = paymentTransactionRepository.findById(transactionId)
@@ -429,6 +445,7 @@ public class PaymentServiceImpl implements PaymentService {
         return transaction;
     }
 
+    // Lay lich su toan bo giao dich thanh toan cua chinh user do
     @Override
     public List<PaymentTransaction> getTransactionsByUser(Long userId, User requester) {
         if (!requester.getId().equals(userId)) {
@@ -439,10 +456,11 @@ public class PaymentServiceImpl implements PaymentService {
         return paymentTransactionRepository.findByUserId(userId);
     }
 
+    // Nguoi dung chu dong huy giao dich dang PENDING (chua thanh toan)
     @Override
     @Transactional
     public void cancelPendingTransaction(Long transactionId, User requester) {
-        PaymentTransaction transaction = getTransactionById(transactionId, requester);
+        PaymentTransaction transaction = getTransactionById(transactionId, requester); // Goi getTransactionById() o PaymentServiceImpl.java (dong 435)
 
         if (transaction.getStatus() != TransactionStatus.PENDING) {
             throw new AppException(ErrorCode.INVALID_ARGUMENT,
@@ -457,6 +475,7 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
 
+    // Admin xem danh sach giao dich cua 1 don hang bat ky
     @Override
     public List<PaymentTransaction> getTransactionsByOrderForAdmin(Long orderId) {
         List<PaymentTransaction> transactions = paymentTransactionRepository
@@ -466,6 +485,7 @@ public class PaymentServiceImpl implements PaymentService {
         return transactions;
     }
 
+    // Admin xem lich su giao dich cua 1 user bat ky
     @Override
     public List<PaymentTransaction> getTransactionsByUserForAdmin(Long userId) {
         List<PaymentTransaction> transactions = paymentTransactionRepository.findByUserId(userId);
@@ -474,6 +494,7 @@ public class PaymentServiceImpl implements PaymentService {
         return transactions;
     }
 
+    // Admin xem chi tiet 1 giao dich bat ky theo transactionId
     @Override
     public PaymentTransaction getTransactionByIdForAdmin(Long transactionId) {
         PaymentTransaction transaction = paymentTransactionRepository.findById(transactionId)
@@ -484,6 +505,7 @@ public class PaymentServiceImpl implements PaymentService {
         return transaction;
     }
 
+    // Admin lay toan bo giao dich trong he thong
     @Override
     public List<PaymentTransaction> getAllTransactions() {
         List<PaymentTransaction> transactions = paymentTransactionRepository.findAll();
@@ -493,6 +515,7 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
 
+    // Quet cac giao dich PENDING da qua thoi han expiredAt va chuyen sang trang thai EXPIRED (duoc PaymentScheduler goi moi 5 phut)
     @Override
     @Transactional
     public void processExpiredTransactions() {
@@ -515,6 +538,7 @@ public class PaymentServiceImpl implements PaymentService {
         log.info("Processed {} expired transactions", expiredTransactions.size());
     }
 
+    // Admin cap nhat trang thai thanh toan (PAID/UNPAID) cho don COD da giao/hoan tat (don online khong duoc sua thu cong)
     @Override
     @Transactional
     public void updateOrderPaymentStatus(Long orderId, PaymentStatus paymentStatus, User admin) {

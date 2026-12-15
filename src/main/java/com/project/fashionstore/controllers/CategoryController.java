@@ -29,11 +29,13 @@ public class CategoryController {
     private final CategoryService categoryService;
     private final LocalizationUtils localizationUtils;
 
+    // Admin tao danh muc moi (can quyen CATEGORY_MANAGE)
     @PreAuthorize("hasAuthority('CATEGORY_MANAGE')")
     @PostMapping("/admin/create")
     public ResponseEntity<ResponseObject> createCategory(
             @Valid @RequestBody CategoryDTO categoryDTO
     ) {
+        // Goi createCategory() o CategoryServiceImpl.java (dong 30)
         Category category = categoryService.createCategory(categoryDTO);
         return ResponseEntity.ok(new ResponseObject(
                 localizationUtils.getMessage("category.create.success"),
@@ -42,6 +44,7 @@ public class CategoryController {
         ));
     }
 
+    // Cong khai: tim kiem va phan trang danh muc
     @GetMapping("/public/search")
     public ResponseEntity<ResponseObject> getCategories(
             @RequestParam(defaultValue = "0") int page,
@@ -58,6 +61,7 @@ public class CategoryController {
                 Sort.by("name").ascending()
         );
 
+        // Goi getCategories() o CategoryServiceImpl.java (dong 67)
         Page<Category> categoryPage = categoryService.getCategories(keyword, active, pageable);
 
         return ResponseEntity.ok(new ResponseObject(
@@ -67,8 +71,10 @@ public class CategoryController {
         ));
     }
 
+    // Cong khai: lay tat ca danh muc dang active de hien len menu/trang chu
     @GetMapping("/public/get-all")
     public ResponseEntity<ResponseObject> getAllCategories() {
+        // Goi getAllCategories() o CategoryServiceImpl.java (dong 61)
         List<Category> categories = categoryService.getAllCategories();
 
         return ResponseEntity.ok(new ResponseObject(
@@ -81,8 +87,10 @@ public class CategoryController {
     }
 
 
+    // Cong khai: xem chi tiet 1 danh muc theo ID
     @GetMapping("/public/get/{id}")
     public ResponseEntity<ResponseObject> getCategoryById(@PathVariable Long id) {
+        // Goi getCategoryById() o CategoryServiceImpl.java (dong 51)
         Category category = categoryService.getCategoryById(id);
         return ResponseEntity.ok(new ResponseObject(
                 localizationUtils.getMessage("category.getbyId.success"),
@@ -91,12 +99,14 @@ public class CategoryController {
         ));
     }
 
+    // Admin sua ten hoac bat/tat danh muc (can quyen CATEGORY_MANAGE)
     @PreAuthorize("hasAuthority('CATEGORY_MANAGE')")
     @PatchMapping("/admin/update/{id}")
     public ResponseEntity<ResponseObject> updateCategory(
             @PathVariable Long id,
             @Valid @RequestBody CategoryDTO categoryDTO
     ) {
+        // Goi updateCategory() o CategoryServiceImpl.java (dong 91)
         Category category = categoryService.updateCategory(id, categoryDTO);
         return ResponseEntity.ok(new ResponseObject(
                 localizationUtils.getMessage("category.update.success"),
@@ -105,9 +115,11 @@ public class CategoryController {
         ));
     }
 
+    // Admin xoa mem danh muc (can quyen CATEGORY_MANAGE)
     @PreAuthorize("hasAuthority('CATEGORY_MANAGE')")
     @DeleteMapping("/admin/delete/{id}")
     public ResponseEntity<ResponseObject> deleteCategory(@PathVariable Long id) {
+        // Goi deleteCategory() o CategoryServiceImpl.java (dong 143)
         categoryService.deleteCategory(id);
         return ResponseEntity.ok(new ResponseObject(
                 localizationUtils.getMessage("category.delete.success"),

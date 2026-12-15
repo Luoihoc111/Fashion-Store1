@@ -13,6 +13,7 @@ public class LocalizationUtils {
 
     private final MessageSource messageSource;
 
+    // Lay cau thong bao da ngon ngu (vi/en) trong file messages_*.properties theo messageKey
     public String getMessage(String messageKey, Object... params) {
         Locale locale = LocaleContextHolder.getLocale();
         try {

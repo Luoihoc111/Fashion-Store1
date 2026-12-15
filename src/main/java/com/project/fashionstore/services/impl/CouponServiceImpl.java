@@ -34,7 +34,6 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
-
 @RequiredArgsConstructor
 @Service
 @Slf4j
@@ -49,18 +48,19 @@ public class CouponServiceImpl implements CouponService {
 
     @Override
     @Transactional
+    // Admin tao 1 ma giam gia moi (ho tro toan don hoac 1 SP cu the, kem han dung & gioi han luot)
     public CouponResponse createCoupon(CouponDTO dto) {
         String code = dto.getCode().trim().toUpperCase();
         if (couponRepository.findByCode(code).isPresent()) {
             throw new AppException(
                     ErrorCode.COUPON_DUPLICATE,
-                    localizationUtils.getMessage("coupon.error.duplicate")
-            );
+                    localizationUtils.getMessage("coupon.error.duplicate"));
         }
 
-        validateDateRange(dto.getStartsAt(), dto.getExpiresAt());
+        validateDateRange(dto.getStartsAt(), dto.getExpiresAt()); // Goi validateDateRange() dong 608
 
         boolean applyToAll = Boolean.TRUE.equals(dto.getApplyToAll());
+        // Neu ap cho 1 san pham (applyToAll = false) thi khong can muc gia toi thieu (dat = 0)
         Double minOrderValue = (applyToAll && dto.getMinOrderValue() != null)
                 ? Math.max(dto.getMinOrderValue(), 0.0)
                 : 0.0;
@@ -85,8 +85,7 @@ public class CouponServiceImpl implements CouponService {
             assignedUser = userRepository.findById(dto.getAssignedUserId())
                     .orElseThrow(() -> new AppException(
                             ErrorCode.DATA_NOT_FOUND,
-                            localizationUtils.getMessage("user.error.not_found", dto.getAssignedUserId())
-                    ));
+                            localizationUtils.getMessage("user.error.not_found", dto.getAssignedUserId())));
         }
 
         Product product = null;
@@ -94,14 +93,12 @@ public class CouponServiceImpl implements CouponService {
             if (dto.getProductId() == null) {
                 throw new AppException(
                         ErrorCode.INVALID_ARGUMENT,
-                        localizationUtils.getMessage("coupon.error.require_product")
-                );
+                        localizationUtils.getMessage("coupon.error.require_product"));
             }
             product = productRepository.findById(dto.getProductId())
                     .orElseThrow(() -> new AppException(
                             ErrorCode.DATA_NOT_FOUND,
-                            localizationUtils.getMessage("product.error.not_found")
-                    ));
+                            localizationUtils.getMessage("product.error.not_found")));
         }
 
         Coupon coupon = Coupon.builder()
@@ -130,6 +127,7 @@ public class CouponServiceImpl implements CouponService {
 
     @Override
     @Transactional
+    // Admin cap phat hang loat ma giam gia ca nhan cho danh sach user da chon (moi user 1 ma rieng)
     public List<CouponResponse> grantCouponToUsers(GrantCouponDTO dto) {
         validateDateRange(dto.getStartsAt(), dto.getExpiresAt());
 
@@ -139,14 +137,12 @@ public class CouponServiceImpl implements CouponService {
             if (dto.getProductId() == null) {
                 throw new AppException(
                         ErrorCode.INVALID_ARGUMENT,
-                        localizationUtils.getMessage("coupon.error.require_product")
-                );
+                        localizationUtils.getMessage("coupon.error.require_product"));
             }
             product = productRepository.findById(dto.getProductId())
                     .orElseThrow(() -> new AppException(
                             ErrorCode.DATA_NOT_FOUND,
-                            localizationUtils.getMessage("product.error.not_found")
-                    ));
+                            localizationUtils.getMessage("product.error.not_found")));
         }
 
         double minOrderValue = (applyToAll && dto.getMinOrderValue() != null)
@@ -168,8 +164,7 @@ public class CouponServiceImpl implements CouponService {
             User targetUser = userRepository.findById(userId)
                     .orElseThrow(() -> new AppException(
                             ErrorCode.DATA_NOT_FOUND,
-                            localizationUtils.getMessage("user.error.not_found", userId)
-                    ));
+                            localizationUtils.getMessage("user.error.not_found", userId)));
 
             String randomSuffix = UUID.randomUUID().toString().replace("-", "").substring(0, 6).toUpperCase();
             String code = prefix + "-" + userId + "-" + randomSuffix;
@@ -211,14 +206,15 @@ public class CouponServiceImpl implements CouponService {
                     couponRepository.findByCode(newCode).isPresent()) {
                 throw new AppException(
                         ErrorCode.COUPON_DUPLICATE,
-                        localizationUtils.getMessage("coupon.error.duplicate")
-                );
+                        localizationUtils.getMessage("coupon.error.duplicate"));
             }
             existingCoupon.setCode(newCode);
         }
 
-        if (dto.getName() != null) existingCoupon.setName(dto.getName().trim());
-        if (dto.getActive() != null) existingCoupon.setActive(dto.getActive());
+        if (dto.getName() != null)
+            existingCoupon.setName(dto.getName().trim());
+        if (dto.getActive() != null)
+            existingCoupon.setActive(dto.getActive());
 
         LocalDateTime nextStartsAt = dto.getStartsAt() != null ? dto.getStartsAt() : existingCoupon.getStartsAt();
         LocalDateTime nextExpiresAt = dto.getExpiresAt() != null ? dto.getExpiresAt() : existingCoupon.getExpiresAt();
@@ -226,7 +222,8 @@ public class CouponServiceImpl implements CouponService {
         existingCoupon.setStartsAt(dto.getStartsAt());
         existingCoupon.setExpiresAt(dto.getExpiresAt());
 
-        if (dto.getApplyToAll() != null) existingCoupon.setApplyToAll(dto.getApplyToAll());
+        if (dto.getApplyToAll() != null)
+            existingCoupon.setApplyToAll(dto.getApplyToAll());
 
         boolean nextApplyToAll = Boolean.TRUE.equals(existingCoupon.getApplyToAll());
         if (!nextApplyToAll) {
@@ -250,20 +247,24 @@ public class CouponServiceImpl implements CouponService {
             }
         }
 
-        if (dto.getAttribute() != null) existingCoupon.setAttribute(dto.getAttribute());
-        if (dto.getOperator() != null) existingCoupon.setOperator(dto.getOperator());
-        if (dto.getValue() != null) existingCoupon.setValue(dto.getValue());
+        if (dto.getAttribute() != null)
+            existingCoupon.setAttribute(dto.getAttribute());
+        if (dto.getOperator() != null)
+            existingCoupon.setOperator(dto.getOperator());
+        if (dto.getValue() != null)
+            existingCoupon.setValue(dto.getValue());
 
-        if (dto.getDiscountAmount() != null) existingCoupon.setDiscountAmount(dto.getDiscountAmount());
-        if (dto.getIsPercent() != null) existingCoupon.setIsPercent(dto.getIsPercent());
+        if (dto.getDiscountAmount() != null)
+            existingCoupon.setDiscountAmount(dto.getDiscountAmount());
+        if (dto.getIsPercent() != null)
+            existingCoupon.setIsPercent(dto.getIsPercent());
         existingCoupon.setMaxDiscountAmount(dto.getMaxDiscountAmount());
         existingCoupon.setUsageLimit(dto.getUsageLimit());
 
         validateCouponCondition(
                 existingCoupon.getAttribute(),
                 existingCoupon.getOperator(),
-                existingCoupon.getValue()
-        );
+                existingCoupon.getValue());
 
         if (Boolean.TRUE.equals(existingCoupon.getApplyToAll())) {
             existingCoupon.setProduct(null);
@@ -271,8 +272,7 @@ public class CouponServiceImpl implements CouponService {
             Product product = productRepository.findById(dto.getProductId())
                     .orElseThrow(() -> new AppException(
                             ErrorCode.DATA_NOT_FOUND,
-                            localizationUtils.getMessage("product.error.not_found")
-                    ));
+                            localizationUtils.getMessage("product.error.not_found")));
             existingCoupon.setProduct(product);
         }
 
@@ -283,8 +283,7 @@ public class CouponServiceImpl implements CouponService {
                 User assignedUser = userRepository.findById(dto.getAssignedUserId())
                         .orElseThrow(() -> new AppException(
                                 ErrorCode.DATA_NOT_FOUND,
-                                localizationUtils.getMessage("user.error.not_found", dto.getAssignedUserId())
-                        ));
+                                localizationUtils.getMessage("user.error.not_found", dto.getAssignedUserId())));
                 existingCoupon.setAssignedUser(assignedUser);
             }
         }
@@ -294,8 +293,7 @@ public class CouponServiceImpl implements CouponService {
         Coupon refreshed = couponRepository.findById(saved.getId())
                 .orElseThrow(() -> new AppException(
                         ErrorCode.DATA_NOT_FOUND,
-                        localizationUtils.getMessage("coupon.error.not_found")
-                ));
+                        localizationUtils.getMessage("coupon.error.not_found")));
 
         return CouponResponse.fromCoupon(refreshed);
     }
@@ -305,8 +303,7 @@ public class CouponServiceImpl implements CouponService {
         return couponRepository.findById(id)
                 .orElseThrow(() -> new AppException(
                         ErrorCode.DATA_NOT_FOUND,
-                        localizationUtils.getMessage("coupon.error.not_found")
-                ));
+                        localizationUtils.getMessage("coupon.error.not_found")));
     }
 
     @Override
@@ -320,6 +317,7 @@ public class CouponServiceImpl implements CouponService {
 
     @Override
     @Transactional(readOnly = true)
+    // Loc danh sach voucher thanh 2 nhom (valid: dung duoc ngay, invalid: kem ly do vi sao chua du dk) de FE hien thi luc chon voucher
     public CouponAvailableResponse getApplicableCoupons(List<CartItemDTO> cartItems) {
         List<CouponItemDTO> validList = new ArrayList<>();
         List<CouponItemDTO> invalidList = new ArrayList<>();
@@ -338,7 +336,8 @@ public class CouponServiceImpl implements CouponService {
 
         for (CartItemDTO item : cartItems) {
             Product product = productRepository.findById(item.getProductId()).orElse(null);
-            if (product == null) continue;
+            if (product == null)
+                continue;
 
             double sellingPrice = (product.getOriginalPrice() != null)
                     ? product.getOriginalPrice()
@@ -381,8 +380,7 @@ public class CouponServiceImpl implements CouponService {
                     eligible = isCouponConditionMet(
                             coupon,
                             lineAmount.get(targetProdId),
-                            lineQty.get(targetProdId)
-                    );
+                            lineQty.get(targetProdId));
                 }
             }
 
@@ -406,8 +404,7 @@ public class CouponServiceImpl implements CouponService {
         if (cartItems == null || cartItems.isEmpty()) {
             throw new AppException(
                     ErrorCode.INVALID_ARGUMENT,
-                    localizationUtils.getMessage("cart.error.empty")
-            );
+                    localizationUtils.getMessage("cart.error.empty"));
         }
 
         User currentUser = securityUtils.getLoggedInUser();
@@ -419,13 +416,15 @@ public class CouponServiceImpl implements CouponService {
                     .filter(c -> c != null && !c.isBlank())
                     .map(String::trim)
                     .collect(Collectors.toSet());
-
+            // tra tung ma trong db mot ma chi dc giua lai vao input coupons neu qua du 4dk
             for (String code : uniqueCodes) {
                 couponRepository.findByCode(code).ifPresent(c -> {
-                    if (c.isActive()
-                            && c.isWithinValidityWindow(now)
-                            && c.hasRemainingUsage()
-                            && c.isAccessibleByUser(currentUser)) {
+                    if (c.isActive()// dang bat
+                            && c.isWithinValidityWindow(now)// con han
+                            && c.hasRemainingUsage()// com luot
+                            && c.isAccessibleByUser(currentUser))// mã dùng chung, hoặc đúng là mã được cấp cho user
+                                                                 // đang đăng nhập.
+                    {
                         inputCoupons.add(c);
                     }
                 });
@@ -436,40 +435,47 @@ public class CouponServiceImpl implements CouponService {
         double totalProductDiscount = 0;
         double eligibleTotalForGlobal = 0;
         List<OrderDetailResponse> details = new ArrayList<>();
+        
 
         for (CartItemDTO cart : cartItems) {
             Product product = productRepository.findById(cart.getProductId())
                     .orElseThrow(() -> new AppException(
                             ErrorCode.DATA_NOT_FOUND,
-                            localizationUtils.getMessage("product.error.not_found")
-                    ));
-
+                            localizationUtils.getMessage("product.error.not_found")));
+            //orignal price gia sau sale neu co ko co thi lay price
             double sellingPrice = (product.getOriginalPrice() != null)
                     ? product.getOriginalPrice()
                     : product.getPrice();
 
             int quantity = cart.getQuantity();
+            //Nhan so luong r cong toong
             double lineRaw = sellingPrice * quantity;
             rawTotal += lineRaw;
 
             Coupon appliedLineCoupon = null;
+            //tim trong inputcoupon co ma nao ap dung rieng cho tung sp k
             for (Coupon c : inputCoupons) {
-                if (!Boolean.TRUE.equals(c.getApplyToAll())
+                if (!Boolean.TRUE.equals(c.getApplyToAll()) // false
                         && c.getProduct() != null
-                        && c.getProduct().getId().equals(product.getId())) {
+                        && c.getProduct().getId().equals(product.getId())) { // trung id
                     if (isCouponConditionMet(c, lineRaw, quantity)) {
                         appliedLineCoupon = c;
                         break;
                     }
                 }
             }
+            // VD ao polo 500k lineRaw=500k ap rung 1 ma rieng la 20% => line discount = 100k tien con lai la = 400k
+            // qyan short lineraw = 300k line discount = 0d
+            // raw total = 500+300 = 800
+            // totelProductDiscount = 100
+            // eligibleTotalForGlobal = 400 + 300 = 700k
 
             double lineDiscount = 0;
             if (appliedLineCoupon != null) {
-                lineDiscount = calculateDiscount(appliedLineCoupon, lineRaw);
+                lineDiscount = calculateDiscount(appliedLineCoupon, lineRaw);//tinh tien rieng mon dc ap dung rieng coupon
                 totalProductDiscount += lineDiscount;
             }
-            eligibleTotalForGlobal += (lineRaw - lineDiscount);
+            eligibleTotalForGlobal += (lineRaw - lineDiscount);//để lát nữa áp tiếp mã toàn đơn (tránh tính giảm chồng 2 lần trên phần đã giảm)
 
             details.add(OrderDetailResponse.builder()
                     .productId(product.getId())
@@ -482,37 +488,43 @@ public class CouponServiceImpl implements CouponService {
                     .build());
         }
 
-        double globalDiscount = 0;
-        String appliedGlobalCode = null;
+    double globalDiscount = 0;
+    String appliedGlobalCode = null;
 
-        List<Coupon> globalCandidates = inputCoupons.stream()
+    List<Coupon> globalCandidates = inputCoupons.stream()
                 .filter(c -> Boolean.TRUE.equals(c.getApplyToAll()))
                 .toList();
+    // Gia su raw total = 500+400=900
+    // totalProductdiscount = 50k
+    // eligibleTotal = 500+(400-50) = 850k
+    // vd inputcoupon co 4 ma (1.quan; 2 va 3 ap dung toan bo nma co dk , 4 k co dk)
+    // chay qua getapplytoALl loai ma 1 con lai 3
+    // sum dem so tong so luong (danh cho voucher yeu cau so luong)
 
-        if (!globalCandidates.isEmpty()) {
-            int totalValidQuantity = cartItems.stream()
-                    .mapToInt(CartItemDTO::getQuantity)
-                    .sum();
+    if(!globalCandidates.isEmpty())
+    {
+        int totalValidQuantity = cartItems.stream()
+                .mapToInt(CartItemDTO::getQuantity)
+                .sum();
 
-            for (Coupon globalC : globalCandidates) {
-                if (isCouponConditionMet(globalC, eligibleTotalForGlobal, totalValidQuantity)) {
-                    globalDiscount = calculateDiscount(globalC, eligibleTotalForGlobal);
-                    appliedGlobalCode = globalC.getCode();
-                    break;
-                }
+        for (Coupon globalC : globalCandidates) {
+            // Ham nay o dong 555-585
+            if (isCouponConditionMet(globalC, eligibleTotalForGlobal, totalValidQuantity)) {
+                // isCouponConditionMet(VIP100K, 850.000, 3)
+                // so sanh amount< minOrderValue (850<1000) thi k du dkien
+                // isCouponConditionMet(VIP50K, 850.000, 3)
+                // du dk globalDiscount = 50k, appliedGlobalCode = VIP50K, break
+                globalDiscount = calculateDiscount(globalC, eligibleTotalForGlobal);
+                appliedGlobalCode = globalC.getCode();
+                break;
             }
         }
+    }
+    // tinh tong tien cuoi cung
 
-        double finalTotal = (rawTotal - totalProductDiscount) - globalDiscount;
+    double finalTotal = (rawTotal - totalProductDiscount) - globalDiscount;
 
-        return OrderCalculationResponse.builder()
-                .subTotal(rawTotal)
-                .productDiscount(totalProductDiscount)
-                .globalDiscount(globalDiscount)
-                .couponCode(appliedGlobalCode)
-                .totalMoney(Math.max(finalTotal, 0))
-                .orderDetails(details)
-                .build();
+    return OrderCalculationResponse.builder().subTotal(rawTotal).productDiscount(totalProductDiscount).globalDiscount(globalDiscount).couponCode(appliedGlobalCode).totalMoney(Math.max(finalTotal,0)).orderDetails(details).build();
     }
 
     @Override
@@ -530,8 +542,10 @@ public class CouponServiceImpl implements CouponService {
 
     @Override
     @Transactional
+    // Tang so luot da su dung (usedCount + 1) sau khi dat don thanh cong
     public void markCouponUsed(Coupon coupon) {
-        if (coupon == null) return;
+        if (coupon == null)
+            return;
         int nextUsedCount = (coupon.getUsedCount() != null ? coupon.getUsedCount() : 0) + 1;
         coupon.setUsedCount(nextUsedCount);
         coupon.setUsedAt(LocalDateTime.now());
@@ -543,6 +557,7 @@ public class CouponServiceImpl implements CouponService {
 
     @Override
     @Transactional(readOnly = true)
+    // Tim kiem danh sach voucher cho trang Admin
     public Page<CouponResponse> getAllCoupons(String keyword, Boolean active, Pageable pageable) {
 
         Page<Coupon> couponPage = couponRepository.searchCoupons(keyword, active, pageable);
@@ -550,12 +565,15 @@ public class CouponServiceImpl implements CouponService {
         return couponPage.map(CouponResponse::fromCoupon);
     }
 
-
     @Override
+    // Kiem tra voucher co dat dieu kien (con han, con luot, du gia tri don toi thieu va bieu thuc SpEL) khong
     public boolean isCouponConditionMet(Coupon coupon, double amount, int quantity) {
-        if (coupon == null || !coupon.isActive()) return false;
-        if (!coupon.isWithinValidityWindow(LocalDateTime.now())) return false;
-        if (!coupon.hasRemainingUsage()) return false;
+        if (coupon == null || !coupon.isActive())
+            return false;
+        if (!coupon.isWithinValidityWindow(LocalDateTime.now()))
+            return false;
+        if (!coupon.hasRemainingUsage())
+            return false;
         if (coupon.getMinOrderValue() != null && coupon.getMinOrderValue() > 0 && amount < coupon.getMinOrderValue()) {
             return false;
         }
@@ -564,9 +582,11 @@ public class CouponServiceImpl implements CouponService {
         String op = coupon.getOperator();
         String val = coupon.getValue();
 
-        if (attr == null || op == null || val == null || attr.isBlank()) return true;
+        if (attr == null || op == null || val == null || attr.isBlank())
+            return true;
 
-        if ("=".equals(op)) op = "==";
+        if ("=".equals(op))
+            op = "==";
 
         StandardEvaluationContext ctx = new StandardEvaluationContext();
         ctx.setVariable("amount", amount);
@@ -586,7 +606,8 @@ public class CouponServiceImpl implements CouponService {
 
     @Override
     public double calculateDiscount(Coupon coupon, double amount) {
-        if (coupon == null || amount <= 0) return 0;
+        if (coupon == null || amount <= 0)
+            return 0;
         if (Boolean.TRUE.equals(coupon.getIsPercent())) {
             double discount = amount * (coupon.getDiscountAmount() / 100.0);
             if (coupon.getMaxDiscountAmount() != null && coupon.getMaxDiscountAmount() > 0) {
@@ -601,8 +622,7 @@ public class CouponServiceImpl implements CouponService {
         if (startsAt != null && expiresAt != null && !expiresAt.isAfter(startsAt)) {
             throw new AppException(
                     ErrorCode.INVALID_ARGUMENT,
-                    "Ngày hết hạn phải sau ngày bắt đầu áp dụng"
-            );
+                    "Ngày hết hạn phải sau ngày bắt đầu áp dụng");
         }
     }
 
@@ -614,29 +634,25 @@ public class CouponServiceImpl implements CouponService {
         if (!validAttributes.contains(attribute)) {
             throw new AppException(
                     ErrorCode.INVALID_ARGUMENT,
-                    localizationUtils.getMessage("coupon.error.invalid_attribute")
-            );
+                    localizationUtils.getMessage("coupon.error.invalid_attribute"));
         }
         List<String> validOperators = Arrays.asList(">", ">=", "<", "<=", "==", "=");
         if (!validOperators.contains(operator)) {
             throw new AppException(
                     ErrorCode.INVALID_ARGUMENT,
-                    localizationUtils.getMessage("coupon.error.invalid_operator")
-            );
+                    localizationUtils.getMessage("coupon.error.invalid_operator"));
         }
         if (value == null || value.isBlank()) {
             throw new AppException(
                     ErrorCode.INVALID_ARGUMENT,
-                    localizationUtils.getMessage("coupon.error.value_required")
-            );
+                    localizationUtils.getMessage("coupon.error.value_required"));
         }
         try {
             Double.parseDouble(value);
         } catch (NumberFormatException e) {
             throw new AppException(
                     ErrorCode.INVALID_ARGUMENT,
-                    localizationUtils.getMessage("coupon.error.value_numeric")
-            );
+                    localizationUtils.getMessage("coupon.error.value_numeric"));
         }
     }
 
